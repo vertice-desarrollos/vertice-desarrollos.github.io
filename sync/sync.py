@@ -25,13 +25,72 @@ def numero(v):
     return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None
 
 
-def descargar(url):
+def descargar(url, que="un Excel"):
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (cotizador-sync)"})
-    with urllib.request.urlopen(req, timeout=120) as r:
+    with urllib.request.urlopen(req, timeout=180) as r:
         datos = r.read()
     if datos[:2] != b"PK":
-        raise Fallo("Dropbox no devolvió un Excel (¿el enlace dejó de ser público o pide iniciar sesión?)")
+        raise Fallo(f"Dropbox no devolvió {que} (¿el enlace dejó de ser público o pide iniciar sesión?)")
     return datos
+
+
+def sincronizar_plantas(nombre, cfg, zip_bytes=None):
+    """Baja la carpeta de plantas del proyecto (enlace público de Dropbox, como zip), reduce cada imagen y la deja en
+    datos/plantas/<proyecto>/<tipo>.jpg. El nombre de cada archivo de la carpeta es el tipo de apartamento (B1.png, A-45.jpg)."""
+    import zipfile
+    from PIL import Image
+    Image.MAX_IMAGE_PIXELS = None
+    if zip_bytes is None:
+        zip_bytes = descargar(cfg["PLANTAS_URL"], "la carpeta de plantas")
+    destino = os.path.join(RAIZ, "datos", "plantas", nombre)
+    os.makedirs(destino, exist_ok=True)
+    ruta_indice = os.path.join(destino, "indice.json")
+    try:
+        indice = json.load(open(ruta_indice, encoding="utf-8"))
+    except Exception:
+        indice = {}
+    nuevas = {}
+    with zipfile.ZipFile(io.BytesIO(zip_bytes)) as z:
+        for info in z.infolist():
+            ruta = info.filename.strip("/")
+            base = os.path.basename(ruta)
+            tipo, ext = os.path.splitext(base)
+            if info.is_dir() or ruta.count("/") > 1 or base.startswith(".") or ext.lower() not in (".png", ".jpg", ".jpeg", ".webp"):
+                continue
+            tipo = tipo.strip()
+            if not tipo or any(ch in tipo for ch in '\\/:*?"<>|') or len(tipo) > 40:
+                continue
+            if info.file_size > 60 * 1024 * 1024:
+                raise Fallo(f"la planta {base} pesa demasiado")
+            datos = z.read(info)
+            nuevas[tipo] = (hashlib.sha256(datos).hexdigest()[:16], datos)
+    if not nuevas:
+        raise Fallo("la carpeta de plantas no trae imágenes (png, jpg o webp)")
+    cambios = 0
+    for tipo, (huella, datos) in nuevas.items():
+        salida = os.path.join(destino, tipo + ".jpg")
+        if indice.get(tipo) == huella and os.path.exists(salida):
+            continue
+        im = Image.open(io.BytesIO(datos))
+        if im.mode in ("RGBA", "LA", "P"):
+            im = im.convert("RGBA")
+            fondo = Image.new("RGB", im.size, (255, 255, 255))
+            fondo.paste(im, mask=im.split()[3])
+            im = fondo
+        else:
+            im = im.convert("RGB")
+        im.thumbnail((1500, 1500))
+        im.save(salida, "JPEG", quality=80, optimize=True)
+        cambios += 1
+    for tipo in list(indice):
+        if tipo not in nuevas:
+            try:
+                os.remove(os.path.join(destino, tipo + ".jpg"))
+            except OSError:
+                pass
+            cambios += 1
+    json.dump({t: h for t, (h, _) in sorted(nuevas.items())}, open(ruta_indice, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    return len(nuevas), cambios
 
 
 def precio_formula(P, m2, total, parq, bodA):
@@ -191,6 +250,19 @@ def main():
             fallos += 1
             print(f"::error::Cotizador {cfg['PROYECTO']} NO se sincronizó: {type(e).__name__}: {e}")
     json.dump(estado_pub, open(ruta_estado, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    if os.environ.get("PLANTAS") == "1":
+        for nombre, cfg in cfgs.items():
+            if not cfg.get("PLANTAS_URL"):
+                continue
+            try:
+                total, cambios = sincronizar_plantas(nombre, cfg)
+                print(f"OK plantas {cfg['PROYECTO']}: {total} en la carpeta · {cambios} actualizadas")
+            except Fallo as e:
+                fallos += 1
+                print(f"::error::Plantas de {cfg['PROYECTO']} NO se actualizaron: {e}")
+            except Exception as e:
+                fallos += 1
+                print(f"::error::Plantas de {cfg['PROYECTO']} NO se actualizaron: {type(e).__name__}: {e}")
     sys.exit(1 if fallos else 0)
 
 
