@@ -1,0 +1,190 @@
+#!/usr/bin/env python3
+"""Sincroniza el inventario cifrado de los cotizadores desde el Control de Ventas (Excel en Dropbox).
+
+Configuración pública: sync/proyectos.json. Secretos (contraseña del cotizador y enlace de Dropbox de cada
+proyecto): variable de entorno SYNC_SECRETOS con JSON {"vadara": {"clave": "...", "url": "..."}, ...}.
+Si un proyecto no pasa las validaciones no se publica nada de ese proyecto y el proceso termina con error.
+"""
+import base64, collections, datetime, hashlib, io, json, os, sys, urllib.request, warnings
+import openpyxl
+from openpyxl.utils import column_index_from_string as col
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+warnings.filterwarnings("ignore")
+AQUI = os.path.dirname(os.path.abspath(__file__))
+RAIZ = os.path.dirname(AQUI)
+ESTADOS = {"dis": "Disponible", "res": "Reservado", "ven": "Vendido", "blo": "Bloqueado"}
+REPUBLICAR_MIN = 55   # aunque nada cambie, se vuelve a publicar pasado este tiempo para refrescar la hora de sincronización
+
+
+class Fallo(Exception):
+    pass
+
+
+def numero(v):
+    return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+
+
+def descargar(url):
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (cotizador-sync)"})
+    with urllib.request.urlopen(req, timeout=120) as r:
+        datos = r.read()
+    if datos[:2] != b"PK":
+        raise Fallo("Dropbox no devolvió un Excel (¿el enlace dejó de ser público o pide iniciar sesión?)")
+    return datos
+
+
+def precio_formula(P, m2, total, parq, bodA):
+    base = (m2 * total + parq * P["precioParqueo"] + bodA * P["precioBodegaM2"]) * (1 + P["honorarios"])
+    if P.get("aumentoAntesDeImpuestos"):
+        base += P["aumentoDescuento"]
+    iva = base * P["porcionIVA"] * P["iva"]
+    timbre = base * P["porcionTimbre"] * P["timbre"]
+    return iva, timbre, base + iva + timbre + (0 if P.get("aumentoAntesDeImpuestos") else P["aumentoDescuento"])
+
+
+def m2_matriz(P, nivel, vista):
+    ex = P["precioM2"] * (1 + P["incNivel"]) ** (nivel - P["niveles"][0])
+    if P.get("surSobreNorte") and vista == "Sur":
+        return ex * (1 + P["vistas"].get("Norte", 0)) * (1 + P["vistas"].get("Sur", 0))
+    return ex * (1 + P["vistas"].get(vista, 0))
+
+
+def leer(cfg, wb, pestana=None, tablero="Tablero de Control"):
+    P, C = cfg["P"], cfg["COLS"]
+    pestana = pestana or cfg["PESTANA"]
+    if tablero not in wb.sheetnames:
+        raise Fallo("no encuentro la hoja Tablero de Control")
+    tb = wb[tablero]
+    for nombre, valor in cfg["TABLERO"]:
+        ok = False
+        for fila in tb.iter_rows(min_row=1, max_row=80, values_only=True):
+            celdas = [x for x in fila if x is not None]
+            for k, x in enumerate(celdas[:-1]):
+                if isinstance(x, str) and x.strip() == nombre:
+                    v = numero(celdas[k + 1])
+                    if v is not None and abs(v - valor) < 1e-9:
+                        ok = True
+        if not ok:
+            raise Fallo(f"el parámetro '{nombre}' del Tablero de Control ya no vale {valor}")
+    if pestana not in wb.sheetnames:
+        raise Fallo(f"no encuentro la pestaña '{pestana}' (pestañas: {', '.join(wb.sheetnames)})")
+    ws = wb[pestana]
+
+    def g(fila, letra):
+        return fila[col(letra) - 1] if col(letra) <= len(fila) else None
+
+    unidades, calculadas, base_tipo = [], [], {}
+    for fila in ws.iter_rows(min_row=1, max_row=600, values_only=True):
+        estado = g(fila, C["estado"])
+        apto = g(fila, C["apto"])
+        if not isinstance(estado, str) or estado.strip()[:3].lower() not in ESTADOS or apto is None:
+            continue
+        estado = ESTADOS[estado.strip()[:3].lower()]
+        apto = str(int(apto)) if isinstance(apto, float) and apto.is_integer() else str(apto).strip()
+        if numero(g(fila, C["int"])) is None:
+            continue
+        nivel = int(numero(g(fila, C["nivel"])) or 0)
+        tipo, vista = str(g(fila, C["tipo"])).strip(), str(g(fila, C["vista"])).strip()
+        n = lambda letra: numero(g(fila, letra)) or 0.0
+        inte = n(C["int"]); total = n(C["total"]); bodA = n(C["bodA"])
+        balc = sum(n(x) for x in C["balc"]); terr = sum(n(x) for x in C["terr"]); adic = sum(n(x) for x in C["adic"])
+        hab, parq, bod = int(n(C["hab"])), int(n(C["parq"])), int(n(C["bod"]))
+        if abs(inte + balc + terr + adic - total) > 0.03:
+            raise Fallo(f"las áreas del apartamento {apto} no suman el área total")
+        m2 = numero(g(fila, C["m2"]))
+        if m2 is None or m2 <= 0:
+            raise Fallo(f"la fila del apartamento {apto} no trae precio por m2")
+        precio, iva, timbre = numero(g(fila, C["precio"])), numero(g(fila, C["iva"])), numero(g(fila, C["timbre"]))
+        fi, ft, fp = precio_formula(P, m2, total, parq, bodA)
+        if precio is None or iva is None or timbre is None:
+            iva, timbre, precio = fi, ft, fp
+            calculadas.append(apto)
+        elif abs(precio - fp) > 1.0:
+            raise Fallo(f"el precio del apartamento {apto} no cuadra con la fórmula (Excel {precio:,.2f}, fórmula {fp:,.2f})")
+        if precio < 50000:
+            raise Fallo(f"precio fuera de rango en el apartamento {apto}")
+        parqA = numero(g(fila, C["parqA"]))
+        parqA = parq * P["areaParqueo"] if parqA is None else parqA
+        base_tipo.setdefault((tipo, nivel), (m2, vista))
+        unidades.append({"apto": apto, "nivel": nivel, "estado": estado, "tipo": tipo, "vista": vista, "int": round(inte, 2), "balc": round(balc, 2),
+                         "terr": round(terr, 2), "adic": round(adic, 2), "total": round(total, 2), "bodA": round(bodA, 2), "hab": hab, "parq": parq, "bod": bod,
+                         "parqA": round(parqA, 2), "iva": round(iva, 2), "timbre": round(timbre, 2), "precio": round(precio, 2)})
+    ids = [u["apto"] + "|" + u["tipo"] for u in unidades]
+    if len(ids) != len(set(ids)):
+        raise Fallo("hay apartamentos repetidos")
+    if len(unidades) != cfg["UNIDADES_ESPERADAS"]:
+        raise Fallo(f"esperaba {cfg['UNIDADES_ESPERADAS']} unidades y leí {len(unidades)}")
+    cuenta = collections.Counter(u["estado"] for u in unidades)
+    if cuenta["Disponible"] == 0:
+        raise Fallo("cero unidades disponibles")
+    for esp in cfg.get("ESPECIALES", []):
+        for nivel in P["niveles"]:
+            if (esp["base"], nivel) not in base_tipo:
+                continue
+            m2, vista = base_tipo[(esp["base"], nivel)]
+            total = esp["int"] + esp["balc"]
+            iva, timbre, precio = precio_formula(P, m2, total, esp["parq"], esp["bodA"])
+            unidades.append({"apto": "Nivel " + str(nivel), "nivel": nivel, "estado": "Disponible", "tipo": esp["tipo"], "vista": vista, "especial": True,
+                             "int": esp["int"], "balc": esp["balc"], "terr": 0, "adic": 0, "total": round(total, 2), "bodA": esp["bodA"], "hab": esp["hab"],
+                             "parq": esp["parq"], "bod": esp["bod"], "parqA": esp["parq"] * P["areaParqueo"], "iva": round(iva, 2), "timbre": round(timbre, 2),
+                             "precio": round(precio, 2)})
+    return unidades, cuenta, calculadas
+
+
+def llave(clave, cfg):
+    return hashlib.pbkdf2_hmac("sha256", clave.encode("utf-8"), base64.b64decode(cfg["SAL"]), cfg["ITER"], 32)
+
+
+def publicar(nombre, cfg, clave, unidades):
+    ruta = os.path.join(RAIZ, "datos", nombre + ".enc.json")
+    k = llave(clave, cfg)
+    ahora = datetime.datetime.now(datetime.timezone.utc)
+    if os.path.exists(ruta):
+        try:
+            env = json.load(open(ruta, encoding="utf-8"))
+            if env.get("sal") == cfg["SAL"] and env.get("iter") == cfg["ITER"]:
+                viejo = json.loads(AESGCM(k).decrypt(base64.b64decode(env["iv"]), base64.b64decode(env["ct"]), None).decode("utf-8"))
+                edad = (ahora - datetime.datetime.strptime(viejo["sincronizado"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)).total_seconds() / 60
+                if viejo["unidades"] == unidades and viejo["parametros"] == cfg["P"] and edad < REPUBLICAR_MIN:
+                    return "sin cambios"
+        except Exception:
+            pass   # contraseña o formato distinto: se vuelve a publicar
+    inv = {"proyecto": cfg["PROYECTO"], "fuente": cfg["FUENTE"] + ' · pestaña "' + cfg["PESTANA"] + '"', "fuenteModificada": "",
+           "sincronizado": ahora.strftime("%Y-%m-%dT%H:%M:%SZ"), "parametros": cfg["P"], "unidades": unidades}
+    plano = json.dumps(inv, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    iv = os.urandom(12)
+    ct = AESGCM(k).encrypt(iv, plano, None)
+    if AESGCM(k).decrypt(iv, ct, None) != plano:
+        raise Fallo("la verificación del cifrado falló")
+    os.makedirs(os.path.dirname(ruta), exist_ok=True)
+    json.dump({"v": 1, "kdf": "PBKDF2-SHA256", "cifrado": "AES-256-GCM", "iter": cfg["ITER"], "sal": cfg["SAL"],
+               "iv": base64.b64encode(iv).decode(), "ct": base64.b64encode(ct).decode()}, open(ruta, "w", encoding="utf-8"))
+    return "publicado"
+
+
+def main():
+    cfgs = json.load(open(os.path.join(AQUI, "proyectos.json"), encoding="utf-8"))
+    try:
+        secretos = json.loads(os.environ["SYNC_SECRETOS"])
+    except Exception:
+        sys.exit("ERROR: falta el secreto SYNC_SECRETOS o no es JSON válido")
+    fallos = 0
+    for nombre, cfg in cfgs.items():
+        try:
+            s = secretos[nombre]
+            wb = openpyxl.load_workbook(io.BytesIO(descargar(s["url"])), data_only=True, read_only=True)
+            unidades, cuenta, calculadas = leer(cfg, wb)
+            estado = publicar(nombre, cfg, s["clave"], unidades)
+            print(f"OK {cfg['PROYECTO']}: {dict(cuenta)} · {estado}" + (f" · precio por fórmula: {', '.join(calculadas)}" if calculadas else ""))
+        except Fallo as e:
+            fallos += 1
+            print(f"::error::Cotizador {cfg['PROYECTO']} NO se sincronizó: {e}")
+        except Exception as e:
+            fallos += 1
+            print(f"::error::Cotizador {cfg['PROYECTO']} NO se sincronizó: {type(e).__name__}: {e}")
+    sys.exit(1 if fallos else 0)
+
+
+if __name__ == "__main__":
+    main()

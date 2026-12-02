@@ -1,0 +1,448 @@
+{
+ "mangla": {
+  "PROYECTO": "Mangla",
+  "PESTANA": "Noviembre 2026",
+  "UNIDADES_ESPERADAS": 116,
+  "SAL": "oC2La4iwJdOYMLW0EngRCg==",
+  "ITER": 310000,
+  "FUENTE": "02_Control de Ventas Mangla Interno.xlsx",
+  "TABLERO": [
+   [
+    "Area parqueo",
+    12.5
+   ],
+   [
+    "Precio Parqueo",
+    18000
+   ],
+   [
+    "Precio Bodega",
+    1000
+   ],
+   [
+    "IVA",
+    0.12
+   ],
+   [
+    "Timbre",
+    0.03
+   ],
+   [
+    "Honorarios",
+    0.015
+   ],
+   [
+    "Reserva",
+    3000
+   ],
+   [
+    "Tasa de Interés",
+    0.075
+   ],
+   [
+    "Precio x m2",
+    1800
+   ],
+   [
+    "Incremento por Nivel",
+    0.02
+   ],
+   [
+    "Cuota de enganche",
+    26
+   ],
+   [
+    "Auemnto para descuentos",
+    5000
+   ]
+  ],
+  "P": {
+   "areaParqueo": 12.5,
+   "precioParqueo": 18000,
+   "precioBodegaM2": 1000,
+   "iva": 0.12,
+   "timbre": 0.03,
+   "honorarios": 0.015,
+   "reserva": 3000,
+   "tasa": 0.075,
+   "porcionIVA": 0.7,
+   "porcionTimbre": 0.3,
+   "plazos": [
+    25,
+    20,
+    15,
+    10,
+    5
+   ],
+   "factorIngreso": 3,
+   "engancheOpciones": [
+    0.15,
+    0.2
+   ],
+   "enganche": 0.2,
+   "precioM2": 1800,
+   "incNivel": 0.02,
+   "vistas": {
+    "Norte": 0,
+    "Sur": 0.05,
+    "Este": 0,
+    "Oeste": 0.02
+   },
+   "surSobreNorte": true,
+   "niveles": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "cuotasEnganche": 26,
+   "aumentoDescuento": 5000,
+   "aumentoAntesDeImpuestos": true,
+   "manual": {
+    "hab": 3,
+    "parq": 2,
+    "bod": 1,
+    "bodA": 4
+   }
+  },
+  "COLS": {
+   "nivel": "B",
+   "estado": "D",
+   "apto": "E",
+   "tipo": "F",
+   "vista": "G",
+   "int": "H",
+   "balc": [
+    "I"
+   ],
+   "terr": [
+    "J"
+   ],
+   "adic": [],
+   "total": "L",
+   "bodA": "M",
+   "hab": "N",
+   "parq": "O",
+   "bod": "P",
+   "m2": "Q",
+   "parqA": "S",
+   "iva": "AC",
+   "timbre": "AD",
+   "precio": "AE"
+  }
+ },
+ "valena": {
+  "PROYECTO": "Valena",
+  "PESTANA": "Octubre 2026",
+  "UNIDADES_ESPERADAS": 122,
+  "SAL": "6umqfW4sLub/+gZNJSoKCg==",
+  "ITER": 310000,
+  "FUENTE": "02_Control de Ventas Valena Interno- Vertice 14.xlsx",
+  "TABLERO": [
+   [
+    "Area parqueo",
+    12.5
+   ],
+   [
+    "Precio Parqueo",
+    18000
+   ],
+   [
+    "Precio Bodega",
+    1000
+   ],
+   [
+    "IVA",
+    0.12
+   ],
+   [
+    "Timbre",
+    0.03
+   ],
+   [
+    "Honorarios",
+    0.015
+   ],
+   [
+    "Reserva",
+    3000
+   ],
+   [
+    "Tasa de Interés",
+    0.075
+   ],
+   [
+    "Precio x m2",
+    2200
+   ],
+   [
+    "Cuota de enganche",
+    31
+   ],
+   [
+    "Aumento para descuento",
+    3000
+   ]
+  ],
+  "P": {
+   "areaParqueo": 12.5,
+   "precioParqueo": 18000,
+   "precioBodegaM2": 1000,
+   "iva": 0.12,
+   "timbre": 0.03,
+   "honorarios": 0.015,
+   "reserva": 3000,
+   "tasa": 0.075,
+   "porcionIVA": 0.7,
+   "porcionTimbre": 0.3,
+   "plazos": [
+    25,
+    20,
+    15,
+    10,
+    5
+   ],
+   "factorIngreso": 3,
+   "engancheOpciones": [
+    0.15,
+    0.2
+   ],
+   "enganche": 0.2,
+   "precioM2": 2200,
+   "incNivel": 0.0115,
+   "vistas": {
+    "Norte": 0.01,
+    "Sur": 0,
+    "Este": 0,
+    "Oeste": 0.025
+   },
+   "surSobreNorte": true,
+   "niveles": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24
+   ],
+   "cuotasEnganche": 31,
+   "aumentoDescuento": 3000,
+   "manual": {
+    "hab": 3,
+    "parq": 2,
+    "bod": 1,
+    "bodA": 3
+   }
+  },
+  "ESPECIALES": [
+   {
+    "tipo": "C-147",
+    "base": "C-101",
+    "int": 131.16,
+    "balc": 15.89,
+    "bodA": 3,
+    "hab": 3,
+    "parq": 2,
+    "bod": 1
+   },
+   {
+    "tipo": "C-180",
+    "base": "C-88",
+    "int": 156.8,
+    "balc": 22.8,
+    "bodA": 3,
+    "hab": 3,
+    "parq": 2,
+    "bod": 1
+   },
+   {
+    "tipo": "C-118",
+    "base": "B-85",
+    "int": 99.38,
+    "balc": 18.63,
+    "bodA": 3,
+    "hab": 3,
+    "parq": 2,
+    "bod": 1
+   }
+  ],
+  "COLS": {
+   "nivel": "B",
+   "estado": "D",
+   "apto": "C",
+   "tipo": "E",
+   "vista": "F",
+   "int": "G",
+   "balc": [
+    "H",
+    "I"
+   ],
+   "terr": [],
+   "adic": [
+    "J"
+   ],
+   "total": "K",
+   "bodA": "L",
+   "hab": "M",
+   "parq": "N",
+   "bod": "O",
+   "m2": "P",
+   "parqA": "R",
+   "iva": "Z",
+   "timbre": "AA",
+   "precio": "AD"
+  }
+ },
+ "vadara": {
+  "PROYECTO": "Vadara",
+  "PESTANA": "Octubre 2026",
+  "UNIDADES_ESPERADAS": 132,
+  "SAL": "4yWhxjk2gG+9ZpEPj3tpAw==",
+  "ITER": 310000,
+  "FUENTE": "02_Control de Ventas Vadara Interno.xlsx",
+  "TABLERO": [
+   [
+    "Area parqueo",
+    12.5
+   ],
+   [
+    "Precio Parqueo",
+    18000
+   ],
+   [
+    "Precio Bodega",
+    1000
+   ],
+   [
+    "IVA",
+    0.12
+   ],
+   [
+    "Timbre",
+    0.03
+   ],
+   [
+    "Honorarios",
+    0.015
+   ],
+   [
+    "Reserva",
+    3000
+   ],
+   [
+    "Tasa de Interés",
+    0.075
+   ],
+   [
+    "Precio x m2",
+    1800
+   ],
+   [
+    "Cuota de enganche",
+    28
+   ],
+   [
+    "Aumento para Descuento",
+    5000
+   ]
+  ],
+  "P": {
+   "areaParqueo": 12.5,
+   "precioParqueo": 18000,
+   "precioBodegaM2": 1000,
+   "iva": 0.12,
+   "timbre": 0.03,
+   "honorarios": 0.015,
+   "reserva": 3000,
+   "tasa": 0.075,
+   "porcionIVA": 0.7,
+   "porcionTimbre": 0.3,
+   "plazos": [
+    25,
+    20,
+    15,
+    10,
+    5
+   ],
+   "factorIngreso": 3,
+   "engancheOpciones": [
+    0.15,
+    0.2
+   ],
+   "enganche": 0.2,
+   "precioM2": 1800,
+   "incNivel": 0.01,
+   "vistas": {
+    "Norte": 0.01,
+    "Sur": 0.01,
+    "Este": 0,
+    "Oeste": 0.02
+   },
+   "niveles": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "cuotasEnganche": 28,
+   "aumentoDescuento": 5000,
+   "manual": {
+    "hab": 3,
+    "parq": 2,
+    "bod": 1,
+    "bodA": 3
+   }
+  },
+  "COLS": {
+   "nivel": "B",
+   "estado": "C",
+   "apto": "D",
+   "tipo": "E",
+   "vista": "F",
+   "int": "G",
+   "balc": [
+    "H"
+   ],
+   "terr": [
+    "I"
+   ],
+   "adic": [
+    "J"
+   ],
+   "total": "K",
+   "bodA": "L",
+   "hab": "M",
+   "parq": "N",
+   "bod": "O",
+   "m2": "P",
+   "parqA": "R",
+   "iva": "AA",
+   "timbre": "AB",
+   "precio": "AE"
+  }
+ }
+}
