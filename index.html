@@ -27,6 +27,8 @@ a.card:focus-visible { outline:2px solid var(--acento); outline-offset:2px; }
 .card b { font-family:var(--display); font-size:19px; font-weight:700; }
 .card span { color:var(--tinta-2); font-size:14px; }
 div.card { opacity:.6; }
+.act { font-variant-numeric: tabular-nums; }
+.act.viejo { color:#a35a00; }
 .ir { font-family:var(--display); font-weight:700; color:var(--tinta); white-space:nowrap; }
 footer { color:var(--tinta-2); font-size:13px; }
 </style>
@@ -39,11 +41,35 @@ footer { color:var(--tinta-2); font-size:13px; }
     <p class="sub">Elige tu proyecto. Cada uno pide su propia contraseña.</p>
   </header>
   <ul>
-    <li><a class="card" href="cotizador-vadara/"><span><b>Vadara (Km. 9 - Zona 15)</b><br>Cotizador con inventario actualizado</span><span class="ir">Abrir →</span></a></li>
-    <li><a class="card" href="cotizador-mangla/"><span><b>Mangla (El Paredón)</b><br>Cotizador con inventario actualizado</span><span class="ir">Abrir →</span></a></li>
-    <li><a class="card" href="cotizador-valena/"><span><b>Valena (Zona 14)</b><br>Cotizador con inventario actualizado</span><span class="ir">Abrir →</span></a></li>
+    <li><a class="card" href="cotizador-vadara/"><span><b>Vadara (Km. 9 - Zona 15)</b><br><span class="act" data-proyecto="vadara">Inventario actualizado</span></span><span class="ir">Abrir →</span></a></li>
+    <li><a class="card" href="cotizador-mangla/"><span><b>Mangla (El Paredón)</b><br><span class="act" data-proyecto="mangla">Inventario actualizado</span></span><span class="ir">Abrir →</span></a></li>
+    <li><a class="card" href="cotizador-valena/"><span><b>Valena (Zona 14)</b><br><span class="act" data-proyecto="valena">Inventario actualizado</span></span><span class="ir">Abrir →</span></a></li>
   </ul>
   <footer>Uso interno del equipo de ventas de Vértice Desarrollos.</footer>
 </main>
+<script>
+(function () {
+  function fecha(iso) {
+    var d = new Date(iso); if (isNaN(d)) return "";
+    return d.toLocaleString("es-GT", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  }
+  function cargar() {
+    fetch("datos/estado.json?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
+      .then(function (e) {
+        Array.prototype.forEach.call(document.querySelectorAll(".act"), function (el) {
+          var p = e[el.getAttribute("data-proyecto")], f = p && fecha(p.actualizado);
+          if (!f) return;
+          var horas = (Date.now() - new Date(p.actualizado).getTime()) / 36e5;
+          el.textContent = "Inventario actualizado: " + f;
+          el.className = "act" + (horas > 26 ? " viejo" : "");
+        });
+      })
+      .catch(function () {});
+  }
+  cargar();
+  setInterval(function () { if (!document.hidden) cargar(); }, 60000);
+})();
+</script>
 </body>
 </html>

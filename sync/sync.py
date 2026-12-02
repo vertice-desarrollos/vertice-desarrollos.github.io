@@ -14,7 +14,7 @@ warnings.filterwarnings("ignore")
 AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.dirname(AQUI)
 ESTADOS = {"dis": "Disponible", "res": "Reservado", "ven": "Vendido", "blo": "Bloqueado"}
-REPUBLICAR_MIN = 55   # aunque nada cambie, se vuelve a publicar pasado este tiempo para refrescar la hora de sincronización
+REPUBLICAR_MIN = 0    # 0 = publicar en cada corrida, para que la hora de sincronización sea la de la última lectura del Control de Ventas
 
 
 class Fallo(Exception):
@@ -170,12 +170,19 @@ def main():
     except Exception:
         sys.exit("ERROR: falta el secreto SYNC_SECRETOS o no es JSON válido")
     fallos = 0
+    ruta_estado = os.path.join(RAIZ, "datos", "estado.json")
+    try:
+        estado_pub = json.load(open(ruta_estado, encoding="utf-8"))
+    except Exception:
+        estado_pub = {}
     for nombre, cfg in cfgs.items():
         try:
             s = secretos[nombre]
             wb = openpyxl.load_workbook(io.BytesIO(descargar(s["url"])), data_only=True, read_only=True)
             unidades, cuenta, calculadas = leer(cfg, wb)
             estado = publicar(nombre, cfg, s["clave"], unidades)
+            # Dato público (sin precios ni unidades): hora de la última lectura correcta del Control de Ventas.
+            estado_pub[nombre] = {"actualizado": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
             print(f"OK {cfg['PROYECTO']}: {dict(cuenta)} · {estado}" + (f" · precio por fórmula: {', '.join(calculadas)}" if calculadas else ""))
         except Fallo as e:
             fallos += 1
@@ -183,6 +190,7 @@ def main():
         except Exception as e:
             fallos += 1
             print(f"::error::Cotizador {cfg['PROYECTO']} NO se sincronizó: {type(e).__name__}: {e}")
+    json.dump(estado_pub, open(ruta_estado, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     sys.exit(1 if fallos else 0)
 
 
