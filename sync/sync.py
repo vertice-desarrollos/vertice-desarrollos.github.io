@@ -133,7 +133,7 @@ def leer(cfg, wb, pestana=None, tablero="Tablero de Control"):
     def g(fila, letra):
         return fila[col(letra) - 1] if col(letra) <= len(fila) else None
 
-    unidades, calculadas, base_tipo = [], [], {}
+    unidades, calculadas, base_tipo, por_apto = [], [], {}, {}
     for fila in ws.iter_rows(min_row=1, max_row=600, values_only=True):
         estado = g(fila, C["estado"])
         apto = g(fila, C["apto"])
@@ -166,6 +166,7 @@ def leer(cfg, wb, pestana=None, tablero="Tablero de Control"):
         parqA = numero(g(fila, C["parqA"]))
         parqA = parq * P["areaParqueo"] if parqA is None else parqA
         base_tipo.setdefault((tipo, nivel), (m2, vista))
+        por_apto[apto] = {"tipo": tipo, "m2": m2, "vista": vista}
         unidades.append({"apto": apto, "nivel": nivel, "estado": estado, "tipo": tipo, "vista": vista, "int": round(inte, 2), "balc": round(balc, 2),
                          "terr": round(terr, 2), "adic": round(adic, 2), "total": round(total, 2), "bodA": round(bodA, 2), "hab": hab, "parq": parq, "bod": bod,
                          "parqA": round(parqA, 2), "iva": round(iva, 2), "timbre": round(timbre, 2), "precio": round(precio, 2)})
@@ -180,12 +181,17 @@ def leer(cfg, wb, pestana=None, tablero="Tablero de Control"):
     estado_apto = {u["apto"]: u["estado"] for u in unidades}
     for esp in cfg.get("ESPECIALES", []):
         for nivel in P["niveles"]:
-            if (esp["base"], nivel) not in base_tipo:
+            if esp.get("base_pos"):
+                # El precio por m2 y la vista salen de la unidad real que está en esa posición del nivel.
+                ref = por_apto.get(str(nivel) + esp["base_pos"])
+                if not ref or any(por_apto.get(str(nivel) + p, {}).get("tipo") != t for p, t in esp.get("tipos_requeridos", {}).items()):
+                    continue
+            elif (esp["base"], nivel) not in base_tipo:
                 continue
             # Solo se ofrece si todas las unidades reales que ocupa en ese nivel siguen disponibles.
             if esp.get("posiciones") and not all(estado_apto.get(str(nivel) + pos) == "Disponible" for pos in esp["posiciones"]):
                 continue
-            m2, vista = base_tipo[(esp["base"], nivel)]
+            m2, vista = (ref["m2"], ref["vista"]) if esp.get("base_pos") else base_tipo[(esp["base"], nivel)]
             total = esp["int"] + esp["balc"]
             iva, timbre, precio = precio_formula(P, m2, total, esp["parq"], esp["bodA"])
             unidades.append({"apto": "Nivel " + str(nivel), "nivel": nivel, "estado": "Disponible", "tipo": esp["tipo"], "vista": vista, "especial": True,
