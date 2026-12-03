@@ -103,7 +103,8 @@
     "parq": 2,
     "bod": 1,
     "bodA": 4
-   }
+   },
+   "engancheMinimo": 0.15
   },
   "COLS": {
    "nivel": "B",
@@ -250,7 +251,8 @@
     "parq": 2,
     "bod": 1,
     "bodA": 3
-   }
+   },
+   "engancheMinimo": 0.15
   },
   "ESPECIALES": [
    {
@@ -491,7 +493,8 @@
     "parq": 2,
     "bod": 1,
     "bodA": 3
-   }
+   },
+   "engancheMinimo": 0.15
   },
   "COLS": {
    "nivel": "B",
