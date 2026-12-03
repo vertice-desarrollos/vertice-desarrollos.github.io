@@ -129,7 +129,9 @@
    "iva": "AC",
    "timbre": "AD",
    "precio": "AE"
-  }
+  },
+  "PLANTAS_URL": "https://www.dropbox.com/scl/fo/om0t5u8li4g3p4xdoea0a/AIkTGtn0Yr1OD7tYbxXN3Fc?rlkey=noth0iiclcxdl5ki6hxx5rbe8&dl=1",
+  "PLANTAS_SOLO_HORA_UTC": 12
  },
  "valena": {
   "PROYECTO": "Valena",

@@ -34,14 +34,48 @@ def descargar(url, que="un Excel"):
     return datos
 
 
+def convertir_planta(datos, salida):
+    from PIL import Image
+    Image.MAX_IMAGE_PIXELS = None
+    im = Image.open(io.BytesIO(datos))
+    im.draft("RGB", (3000, 3000))
+    if im.mode in ("RGBA", "LA", "P"):
+        im = im.convert("RGBA")
+        im.thumbnail((1500, 1500))
+        fondo = Image.new("RGB", im.size, (255, 255, 255))
+        fondo.paste(im, mask=im.split()[3])
+        im = fondo
+    else:
+        im = im.convert("RGB")
+        im.thumbnail((1500, 1500))
+    im.save(salida, "JPEG", quality=80, optimize=True)
+    return 1
+
+
 def sincronizar_plantas(nombre, cfg, zip_bytes=None):
     """Baja la carpeta de plantas del proyecto (enlace público de Dropbox, como zip), reduce cada imagen y la deja en
     datos/plantas/<proyecto>/<tipo>.jpg. El nombre de cada archivo de la carpeta es el tipo de apartamento (B1.png, A-45.jpg)."""
     import zipfile
     from PIL import Image
     Image.MAX_IMAGE_PIXELS = None
+    import tempfile
     if zip_bytes is None:
-        zip_bytes = descargar(cfg["PLANTAS_URL"], "la carpeta de plantas")
+        # Se descarga a disco (no a memoria): hay carpetas con imágenes de más de 100 MB cada una.
+        tmp = tempfile.NamedTemporaryFile(suffix=".zip", delete=False)
+        req = urllib.request.Request(cfg["PLANTAS_URL"], headers={"User-Agent": "Mozilla/5.0 (cotizador-sync)"})
+        with urllib.request.urlopen(req, timeout=300) as r:
+            while True:
+                bloque = r.read(1024 * 1024)
+                if not bloque:
+                    break
+                tmp.write(bloque)
+        tmp.close()
+        with open(tmp.name, "rb") as fh:
+            if fh.read(2) != b"PK":
+                raise Fallo("Dropbox no devolvió la carpeta de plantas (¿el enlace dejó de ser público?)")
+        fuente_zip = tmp.name
+    else:
+        fuente_zip = io.BytesIO(zip_bytes)
     destino = os.path.join(RAIZ, "datos", "plantas", nombre)
     os.makedirs(destino, exist_ok=True)
     ruta_indice = os.path.join(destino, "indice.json")
@@ -50,7 +84,7 @@ def sincronizar_plantas(nombre, cfg, zip_bytes=None):
     except Exception:
         indice = {}
     nuevas = {}
-    with zipfile.ZipFile(io.BytesIO(zip_bytes)) as z:
+    with zipfile.ZipFile(fuente_zip) as z:
         for info in z.infolist():
             ruta = info.filename.strip("/")
             base = os.path.basename(ruta)
@@ -60,28 +94,18 @@ def sincronizar_plantas(nombre, cfg, zip_bytes=None):
             tipo = tipo.strip()
             if not tipo or any(ch in tipo for ch in '\\/:*?"<>|') or len(tipo) > 40:
                 continue
-            if info.file_size > 60 * 1024 * 1024:
-                raise Fallo(f"la planta {base} pesa demasiado")
-            datos = z.read(info)
-            nuevas[tipo] = (hashlib.sha256(datos).hexdigest()[:16], datos)
-    if not nuevas:
-        raise Fallo("la carpeta de plantas no trae imágenes (png, jpg o webp)")
-    cambios = 0
-    for tipo, (huella, datos) in nuevas.items():
-        salida = os.path.join(destino, tipo + ".jpg")
-        if indice.get(tipo) == huella and os.path.exists(salida):
-            continue
-        im = Image.open(io.BytesIO(datos))
-        if im.mode in ("RGBA", "LA", "P"):
-            im = im.convert("RGBA")
-            fondo = Image.new("RGB", im.size, (255, 255, 255))
-            fondo.paste(im, mask=im.split()[3])
-            im = fondo
-        else:
-            im = im.convert("RGB")
-        im.thumbnail((1500, 1500))
-        im.save(salida, "JPEG", quality=80, optimize=True)
-        cambios += 1
+            if info.file_size > 300 * 1024 * 1024:
+                raise Fallo(f"la planta {base} pesa demasiado (más de 300 MB)")
+            # La huella sale del CRC y el tamaño que ya trae el zip, sin leer la imagen.
+            nuevas[tipo] = (f"{info.CRC:08x}{info.file_size:x}", info)
+        if not nuevas:
+            raise Fallo("la carpeta de plantas no trae imágenes (png, jpg o webp)")
+        cambios = 0
+        for tipo, (huella, info) in nuevas.items():
+            salida = os.path.join(destino, tipo + ".jpg")
+            if indice.get(tipo) == huella and os.path.exists(salida):
+                continue
+            cambios += convertir_planta(z.read(info), salida)
     for tipo in list(indice):
         if tipo not in nuevas:
             try:
@@ -263,6 +287,9 @@ def main():
     if os.environ.get("PLANTAS") == "1":
         for nombre, cfg in cfgs.items():
             if not cfg.get("PLANTAS_URL"):
+                continue
+            hora = cfg.get("PLANTAS_SOLO_HORA_UTC")
+            if hora is not None and os.environ.get("MANUAL") != "1" and datetime.datetime.now(datetime.timezone.utc).hour != hora:
                 continue
             try:
                 total, cambios = sincronizar_plantas(nombre, cfg)
