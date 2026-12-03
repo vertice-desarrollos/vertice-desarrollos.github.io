@@ -280,6 +280,46 @@
     "hab": 3,
     "parq": 2,
     "bod": 1
+   },
+   {
+    "tipo": "B-88",
+    "base": "C-88",
+    "int": 79.9,
+    "balc": 8.45,
+    "bodA": 3,
+    "hab": 2,
+    "parq": 2,
+    "bod": 1
+   },
+   {
+    "tipo": "C-142",
+    "base": "C-118",
+    "int": 120.14,
+    "balc": 21.61,
+    "bodA": 3,
+    "hab": 3,
+    "parq": 2,
+    "bod": 1
+   },
+   {
+    "tipo": "C-205",
+    "base": "C-138",
+    "int": 165.68,
+    "balc": 39.31,
+    "bodA": 3,
+    "hab": 3,
+    "parq": 2,
+    "bod": 1
+   },
+   {
+    "tipo": "C-253",
+    "base": "C-138",
+    "int": 206.23,
+    "balc": 46.44,
+    "bodA": 3,
+    "hab": 3,
+    "parq": 2,
+    "bod": 1
    }
   ],
   "COLS": {
