@@ -259,7 +259,11 @@
     "bodA": 3,
     "hab": 3,
     "parq": 2,
-    "bod": 1
+    "bod": 1,
+    "posiciones": [
+     "01",
+     "02"
+    ]
    },
    {
     "tipo": "C-180",
@@ -269,7 +273,11 @@
     "bodA": 3,
     "hab": 3,
     "parq": 2,
-    "bod": 1
+    "bod": 1,
+    "posiciones": [
+     "05",
+     "06"
+    ]
    },
    {
     "tipo": "C-118",
@@ -279,7 +287,11 @@
     "bodA": 3,
     "hab": 3,
     "parq": 2,
-    "bod": 1
+    "bod": 1,
+    "posiciones": [
+     "04",
+     "05"
+    ]
    },
    {
     "tipo": "B-88",
@@ -289,7 +301,10 @@
     "bodA": 3,
     "hab": 2,
     "parq": 2,
-    "bod": 1
+    "bod": 1,
+    "posiciones": [
+     "05"
+    ]
    },
    {
     "tipo": "C-142",
@@ -299,7 +314,11 @@
     "bodA": 3,
     "hab": 3,
     "parq": 2,
-    "bod": 1
+    "bod": 1,
+    "posiciones": [
+     "03",
+     "04"
+    ]
    },
    {
     "tipo": "C-205",
@@ -309,7 +328,11 @@
     "bodA": 3,
     "hab": 3,
     "parq": 2,
-    "bod": 1
+    "bod": 1,
+    "posiciones": [
+     "02",
+     "03"
+    ]
    },
    {
     "tipo": "C-253",
@@ -319,7 +342,12 @@
     "bodA": 3,
     "hab": 3,
     "parq": 2,
-    "bod": 1
+    "bod": 1,
+    "posiciones": [
+     "01",
+     "02",
+     "03"
+    ]
    }
   ],
   "COLS": {

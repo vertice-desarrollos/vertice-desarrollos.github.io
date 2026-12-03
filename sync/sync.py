@@ -177,9 +177,13 @@ def leer(cfg, wb, pestana=None, tablero="Tablero de Control"):
     cuenta = collections.Counter(u["estado"] for u in unidades)
     if cuenta["Disponible"] == 0:
         raise Fallo("cero unidades disponibles")
+    estado_apto = {u["apto"]: u["estado"] for u in unidades}
     for esp in cfg.get("ESPECIALES", []):
         for nivel in P["niveles"]:
             if (esp["base"], nivel) not in base_tipo:
+                continue
+            # Solo se ofrece si todas las unidades reales que ocupa en ese nivel siguen disponibles.
+            if esp.get("posiciones") and not all(estado_apto.get(str(nivel) + pos) == "Disponible" for pos in esp["posiciones"]):
                 continue
             m2, vista = base_tipo[(esp["base"], nivel)]
             total = esp["int"] + esp["balc"]
