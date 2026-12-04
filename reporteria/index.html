@@ -128,7 +128,11 @@ details summary{cursor:pointer;font-weight:600}
     </div>
     <div class="panel">
       <h2>Reservas por asesor y mes</h2>
-      <p class="sub">Últimos seis meses. En verde, los meses en que el asesor alcanzó la meta de <b id="meta"></b> reservas.</p>
+      <p class="sub">En verde, los meses en que el asesor alcanzó la meta de <b id="meta"></b> reservas.</p>
+      <p class="sub noprint"><select id="fVentana" aria-label="Periodo de las reservas por asesor">
+        <option value="6m">Últimos 6 meses</option>
+        <option value="anio">Este año</option>
+        <option value="todo">Desde el inicio</option></select></p>
       <div class="scroll"><table id="matriz"></table></div>
     </div>
   </section>
@@ -164,7 +168,7 @@ var DATOS = "https://asesores.verticecorporacion.com/datos/";
 if (location.hostname === "127.0.0.1" || location.hostname === "localhost") DATOS = "datos/";
 var META = 4, PROY = ["Vadara", "Mangla", "Valena"], COLOR = { Vadara: "#274565", Mangla: "#8a5a2b", Valena: "#5f7a80" };
 var MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
-var S = { proyecto: "Todos", medida: "unidades", datos: null, ct: null, priv: null };
+var S = { proyecto: "Todos", medida: "unidades", ventana: "6m", datos: null, ct: null, priv: null };
 var $ = function (id) { return document.getElementById(id); };
 var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
 var fInt = function (v) { return Math.round(v).toLocaleString("en-US"); };
@@ -220,7 +224,14 @@ function modelo() {
   var g = {};
   col.forEach(function (d) { var a = g[d.asesor] = g[d.asesor] || { asesor: d.asesor, unidades: 0, monto: 0, meses: {} }; a.unidades++; a.monto += d.monto || 0; if (d.mes) a.meses[d.mes] = (a.meses[d.mes] || 0) + 1; });
   M.asesores = Object.keys(g).map(function (k) { return g[k]; }).sort(function (a, b) { return b.unidades - a.unidades || b.monto - a.monto; });
-  M.meses6 = meses.slice(-6);
+  // ventana de tiempo de la matriz de asesores
+  var anioAct = t.mes.slice(0, 4), V = S.ventana;
+  M.anios = meses.map(function (x) { return x.slice(0, 4); }).filter(function (x, i, a) { return a.indexOf(x) === i; });
+  if (V.slice(0, 2) === "y:" && M.anios.indexOf(V.slice(2)) < 0) V = S.ventana = "6m";
+  M.meses6 = V === "todo" ? meses : V === "anio" ? meses.filter(function (x) { return x.slice(0, 4) === anioAct; }) : V.slice(0, 2) === "y:" ? meses.filter(function (x) { return x.slice(0, 4) === V.slice(2); }) : meses.slice(-6);
+  M.ventanaTxt = V === "todo" ? "Desde el inicio (" + mesTxt(meses[0]) + ")" : V === "anio" ? "Este año (" + anioAct + ")" : V.slice(0, 2) === "y:" ? "Año " + V.slice(2) : "Últimos 6 meses";
+  var variosAnios = M.meses6.length && M.meses6[0].slice(0, 4) !== M.meses6[M.meses6.length - 1].slice(0, 4);
+  M.mesCorto = function (x) { return MESES[+x.slice(5, 7) - 1] + (variosAnios ? " " + x.slice(2, 4) : ""); };
   M.matriz = M.asesores.map(function (a) { var fila = M.meses6.map(function (x) { return a.meses[x] || 0; }); return { asesor: a.asesor, fila: fila, total: fila.reduce(function (s, x) { return s + x; }, 0) }; })
     .filter(function (a) { return a.total > 0; }).sort(function (a, b) { return b.total - a.total; });
   var h = {};
@@ -237,6 +248,9 @@ function pintar() {
   var M = modelo(), r = M.r, K = MED[S.medida];
   $("actualizado").textContent = M.t.fecha + ", " + M.t.hora;
   $("meta").textContent = META;
+  var sv = $("fVentana");
+  M.anios.forEach(function (a) { if (!sv.querySelector('option[value="y:' + a + '"]')) { var o = document.createElement("option"); o.value = "y:" + a; o.textContent = "Año " + a; sv.insertBefore(o, sv.querySelector('option[value="todo"]')); } });
+  sv.value = S.ventana;
   $("take").innerHTML = "<b>" + fInt(r.colocadas) + "</b> de <b>" + fInt(r.unidades) + "</b> unidades están reservadas o vendidas (<b>" + fPct(r.pct) + "</b>), por <b>" + fMoney(r.monto) + "</b>. Quedan <b>" + fInt(r.disponibles) + "</b> disponibles, con valor de lista de <b>" + fMoney(r.valor_disponible) + "</b>.";
   var card = function (lab, num, note) { return '<div class="card"><div class="lab">' + lab + '</div><div class="num">' + num + '</div><div class="note">' + note + "</div></div>"; };
   $("cards").innerHTML =
@@ -253,8 +267,8 @@ function pintar() {
   pintarMeses(M);
   var max = Math.max.apply(null, M.asesores.map(function (a) { return a.unidades; }).concat([1]));
   $("asesores").innerHTML = M.asesores.map(function (a) { return '<div class="arow"><div class="aname">' + esc(a.asesor) + '</div><div><div class="abar" style="width:' + (100 * a.unidades / max) + '%"></div></div><div class="aval"><b>' + a.unidades + "</b> · " + fMoney(a.monto) + "</div></div>"; }).join("") || '<p class="note">Sin unidades colocadas.</p>';
-  $("matriz").innerHTML = "<thead><tr><th>Asesor</th>" + M.meses6.map(function (x) { return '<th class="r">' + MESES[+x.slice(5, 7) - 1] + "</th>"; }).join("") + '<th class="r">Total</th></tr></thead><tbody>' +
-    (M.matriz.map(function (a) { return "<tr><td>" + esc(a.asesor) + "</td>" + a.fila.map(function (n) { return '<td class="r ' + (n >= META ? "hit" : n ? "" : "zero") + '">' + (n || "·") + "</td>"; }).join("") + '<td class="r">' + a.total + "</td></tr>"; }).join("") || '<tr><td class="zero" colspan="8">Sin reservas en estos meses.</td></tr>') + "</tbody>";
+  $("matriz").innerHTML = "<thead><tr><th>Asesor</th>" + M.meses6.map(function (x) { return '<th class="r">' + M.mesCorto(x) + "</th>"; }).join("") + '<th class="r">Total</th></tr></thead><tbody>' +
+    (M.matriz.map(function (a) { return "<tr><td>" + esc(a.asesor) + "</td>" + a.fila.map(function (n) { return '<td class="r ' + (n >= META ? "hit" : n ? "" : "zero") + '">' + (n || "·") + "</td>"; }).join("") + '<td class="r">' + a.total + "</td></tr>"; }).join("") || '<tr><td class="zero" colspan="' + (M.meses6.length + 2) + '">Sin reservas en este periodo.</td></tr>') + "</tbody>";
   $("habs").innerHTML = M.habs.map(function (o) { return "<tr><td>" + esc(o.proyecto) + "</td><td>" + o.hab + '</td><td class="r">' + o.unidades + '</td><td class="r">' + o.colocadas + '</td><td class="r">' + o.disponibles + '</td><td><span class="mini"><i style="width:' + o.pct + '%"></i></span>' + fPct(o.pct) + '</td><td class="r">' + (o.prom ? fFull(o.prom) : "—") + "</td></tr>"; }).join("");
   var fecha = function (f) { return f ? +f.slice(8, 10) + " " + mesTxt(f) : "Sin fecha"; };
   $("tDetalle").innerHTML = M.detalle.map(function (d) { return "<tr><td>" + esc(d.proyecto) + "</td><td>" + esc(d.apto) + "</td><td>" + esc(d.tipo) + "</td><td>" + esc(d.estado) + "</td><td>" + esc(d.asesor) + "</td><td>" + fecha(d.fecha_reserva) + "</td><td>" + esc(d.canal || "—") + '</td><td class="r">' + fFull(d.monto) + "</td></tr>"; }).join("");
@@ -370,9 +384,9 @@ function generarPDF() {
     y += 12;
     // matriz
     cabe(60 + Math.min(M.matriz.length, 5) * 14);
-    titulo("Reservas por asesor y mes", "Últimos seis meses. En verde, los meses en que el asesor alcanzó la meta de " + META + " reservas.");
+    titulo("Reservas por asesor y mes", M.ventanaTxt + ". En verde, los meses en que el asesor alcanzó la meta de " + META + " reservas.");
     var wm = (CW - 130 - 50) / Math.max(1, M.meses6.length);
-    tabla([{ h: "Asesor", w: 130 }].concat(M.meses6.map(function (x) { return { h: mesTxt(x), w: wm, a: "right" }; })).concat([{ h: "Total", w: 50, a: "right" }]),
+    tabla([{ h: "Asesor", w: 130 }].concat(M.meses6.map(function (x) { return { h: M.meses6.length > 6 ? M.mesCorto(x) : mesTxt(x), w: wm, a: "right" }; })).concat([{ h: "Total", w: 50, a: "right" }]),
       M.matriz.map(function (a) { return [a.asesor].concat(a.fila.map(function (n) { return { t: n || "·", c: n >= META ? [29, 122, 70] : n ? TX : SU }; })).concat([a.total]); }));
     // habitaciones
     cabe(60 + M.habs.length * 14);
@@ -422,6 +436,7 @@ function entrar(clave, silencioso) {
 $("fClave").addEventListener("submit", function (ev) { ev.preventDefault(); var c = $("clave").value.trim(); if (c) entrar(c); });
 $("fProyecto").addEventListener("change", function () { S.proyecto = this.value; pintar(); });
 $("fMedida").addEventListener("change", function () { S.medida = this.value; pintar(); });
+$("fVentana").addEventListener("change", function () { S.ventana = this.value; pintar(); });
 $("pdf").addEventListener("click", generarPDF);
 $("salir").addEventListener("click", function () { try { localStorage.removeItem("rep_clave"); } catch (e) {} location.reload(); });
 window.addEventListener("resize", function () { if (S.datos) pintarMeses(modelo()); });
