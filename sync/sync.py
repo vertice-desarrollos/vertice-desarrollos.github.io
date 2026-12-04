@@ -272,6 +272,13 @@ def main():
         estado_pub = json.load(open(ruta_estado, encoding="utf-8"))
     except Exception:
         estado_pub = {}
+    # Panel de reportería de ventas (reporte.py): se arma con las mismas lecturas; un fallo ahí nunca detiene los cotizadores.
+    rep = {"filas": [], "alertas": [], "fuentes": [], "error": None}
+    try:
+        import reporte
+    except Exception as e:
+        reporte = None
+        rep["error"] = f"no se pudo cargar reporte.py: {type(e).__name__}: {e}"
     for nombre, cfg in cfgs.items():
         try:
             s = secretos[nombre]
@@ -281,6 +288,13 @@ def main():
             # Dato público (sin precios ni unidades): hora de la última lectura correcta del Control de Ventas.
             estado_pub[nombre] = {"actualizado": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
             print(f"OK {cfg['PROYECTO']}: {dict(cuenta)} · {estado}" + (f" · precio por fórmula: {', '.join(calculadas)}" if calculadas else ""))
+            if reporte and not rep["error"]:
+                try:
+                    filas, alertas = reporte.leer_ventas(cfg, wb, unidades)
+                    rep["filas"] += filas; rep["alertas"] += alertas
+                    rep["fuentes"].append(cfg["FUENTE"] + ' · pestaña "' + cfg["PESTANA"] + '"')
+                except Exception as e:
+                    rep["error"] = f"{cfg['PROYECTO']}: {type(e).__name__}: {e}"
         except Fallo as e:
             fallos += 1
             extra = ""
@@ -293,9 +307,21 @@ def main():
             except Exception:
                 pass
             print(f"::error::Cotizador {cfg['PROYECTO']} NO se sincronizó: {e}{extra}")
+            rep["error"] = rep["error"] or f"{cfg['PROYECTO']} no se sincronizó"
         except Exception as e:
             fallos += 1
             print(f"::error::Cotizador {cfg['PROYECTO']} NO se sincronizó: {type(e).__name__}: {e}")
+            rep["error"] = rep["error"] or f"{cfg['PROYECTO']} no se sincronizó"
+    # El reporte se publica solo si los tres proyectos se leyeron bien; si no, conserva el último publicado.
+    try:
+        if rep["error"]:
+            raise Fallo(rep["error"])
+        n = reporte.publicar(RAIZ, AQUI, rep["filas"], rep["alertas"], rep["fuentes"], [])
+        estado_pub["reporte"] = {"actualizado": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
+        print(f"OK Reporte de ventas: {n} unidades · {len(rep['alertas'])} observaciones")
+    except Exception as e:
+        estado_pub["reporte"] = dict(estado_pub.get("reporte") or {}, error=f"{type(e).__name__}: {e}"[:300])
+        print(f"::warning::Reporte de ventas NO se actualizó: {e}")
     json.dump(estado_pub, open(ruta_estado, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     if os.environ.get("PLANTAS") == "1":
         for nombre, cfg in cfgs.items():

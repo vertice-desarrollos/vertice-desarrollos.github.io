@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Reportería de ventas — Vértice</title>
+<style>
+:root{--tinta:#1c2733;--suave:#5d6b7a;--linea:#dfe4ea;--fondo:#f6f7f9;--panel:#fff;--azul:#274565;--azul2:#93a7bd;--gris:#e3e7ec;--ok:#1d7a46;--mal:#b3261e;--c0:#274565;--c1:#8a5a2b;--c2:#5f7a80}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fondo);color:var(--tinta);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:24px 18px 60px;display:flex;flex-direction:column;gap:20px}
+h1{font-size:26px;font-weight:600;margin:0 0 4px;color:var(--azul)}
+h2{font-size:16px;font-weight:600;margin:0 0 2px}
+.sub{margin:0 0 12px;color:var(--suave);font-size:12.5px;max-width:80ch}
+.head{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-end}
+.brand{display:flex;gap:18px;align-items:flex-start;min-width:0}
+.brand img{height:84px;width:auto;flex:none}
+.take{margin:6px 0 0;max-width:70ch}
+.pick{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}
+.pick label{font-size:12.5px;color:var(--suave)}
+select{font:inherit;padding:7px 10px;border:1px solid var(--linea);border-radius:8px;background:#fff;color:var(--tinta)}
+.plogos{display:flex;gap:14px;align-items:center}
+.plogos img{height:40px;width:auto;max-width:130px;object-fit:contain}
+.btn{font:inherit;font-weight:600;padding:9px 16px;border-radius:8px;border:1px solid var(--azul);background:var(--azul);color:#fff;cursor:pointer}
+.btn:disabled{opacity:.6;cursor:default}
+.link{background:none;border:0;color:var(--suave);font:inherit;font-size:12.5px;text-decoration:underline;cursor:pointer;padding:0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.card,.panel{background:var(--panel);border:1px solid var(--linea);border-radius:10px;padding:16px;min-width:0}
+.lab{color:var(--suave);font-size:12.5px}
+.num{font-size:28px;font-weight:600;font-variant-numeric:tabular-nums;margin:2px 0;white-space:nowrap;color:var(--azul)}
+.note{color:var(--suave);font-size:12.5px;line-height:1.4}
+.up{color:var(--ok)}.down{color:var(--mal)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}
+.leg{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;color:var(--suave);margin-bottom:10px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.srow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;margin-bottom:14px}
+.sname{font-weight:600}.sval{font-variant-numeric:tabular-nums}
+.strack{grid-column:1/-1;display:flex;height:14px;border-radius:3px;overflow:hidden;gap:1px}
+.scap{grid-column:1/-1;color:var(--suave);font-size:12.5px;font-variant-numeric:tabular-nums}
+.arow{display:grid;grid-template-columns:minmax(80px,24%) 1fr auto;gap:10px;align-items:center;font-size:12.5px;margin-bottom:6px}
+.aname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.abar{height:12px;border-radius:2px;min-width:2px;background:var(--azul)}
+.aval{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--suave)}.aval b{color:var(--tinta)}
+.chart{position:relative;min-height:240px}
+.chart svg{display:block;max-width:100%}
+.tick{fill:var(--suave);font-size:11.5px}.tot{fill:var(--tinta);font-size:11.5px}
+.tip{position:absolute;top:0;pointer-events:none;background:#fff;border:1px solid var(--linea);box-shadow:0 4px 14px rgba(0,0,0,.12);border-radius:8px;padding:8px 10px;font-size:12.5px;white-space:nowrap;z-index:2}
+.tip div+div{color:var(--suave)}
+.scroll{overflow:auto;max-height:440px}
+table{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+th{text-align:left;color:var(--suave);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--linea);white-space:nowrap;position:sticky;top:0;background:var(--panel)}
+td{padding:6px 8px;border-bottom:1px solid var(--linea);vertical-align:top}
+.r{text-align:right}.hit{font-weight:600;color:var(--ok)}.zero{color:var(--suave)}
+.mini{display:inline-block;width:60px;height:8px;border-radius:2px;background:var(--gris);vertical-align:middle;margin-right:6px;overflow:hidden}
+.mini i{display:block;height:8px;background:var(--azul)}
+details summary{cursor:pointer;font-weight:600}
+#puerta{max-width:380px;margin:12vh auto 0;background:#fff;border:1px solid var(--linea);border-radius:12px;padding:28px;text-align:center}
+#puerta img{height:110px;margin-bottom:10px}
+#puerta input{font:inherit;width:100%;padding:10px 12px;border:1px solid var(--linea);border-radius:8px;margin:12px 0}
+#puerta .err{color:var(--mal);font-size:13px;min-height:20px}
+[hidden]{display:none !important}
+@media print{.noprint,#detalle,#revisar{display:none}.scroll{max-height:none;overflow:visible}body{background:#fff}}
+</style>
+</head>
+<body>
+<div id="puerta" hidden>
+  <img src="logo-vertice.png" alt="Vértice Desarrollos">
+  <h2>Reportería de ventas</h2>
+  <p class="sub" style="margin:4px auto 0">Acceso restringido. Ingresa la contraseña del panel.</p>
+  <form id="fClave">
+    <input id="clave" type="password" autocomplete="current-password" aria-label="Contraseña" placeholder="Contraseña">
+    <div class="err" id="err"></div>
+    <button class="btn" id="entrar" type="submit">Entrar</button>
+  </form>
+</div>
+
+<div class="wrap" id="panel" hidden>
+  <header class="head">
+    <div class="brand">
+      <img src="logo-vertice.png" alt="Vértice Desarrollos">
+      <div>
+        <h1>Reportería de ventas — Vértice</h1>
+        <p class="sub" style="margin:0">Última actualización de datos: <span id="actualizado">—</span> (hora de Guatemala)</p>
+        <p class="take" id="take"></p>
+      </div>
+    </div>
+    <div class="pick noprint">
+      <label>Proyecto<br>
+        <select id="fProyecto" aria-label="Proyecto">
+          <option value="Todos">Todos los proyectos</option>
+          <option value="Vadara">Vadara (Trébol VH Zona 15)</option>
+          <option value="Mangla">Mangla (El Paredón)</option>
+          <option value="Valena">Valena (Zona 14)</option>
+        </select></label>
+      <div class="plogos"><img data-p="Vadara" src="logo-vadara.png" alt="Vadara"><img data-p="Mangla" src="logo-mangla.png" alt="Mangla El Paredón"><img data-p="Valena" src="logo-valena.png" alt="Valena"></div>
+      <button class="btn" id="pdf" type="button">Generar reporte PDF</button>
+    </div>
+  </header>
+
+  <section class="cards" id="cards"></section>
+
+  <section class="two">
+    <div class="panel">
+      <h2>Estado del inventario</h2>
+      <p class="sub">Inventario por estado en la pestaña oficial de cada Control de Ventas. El porcentaje es la absorción en la medida elegida; por monto, lo disponible va a precio de lista.</p>
+      <p class="sub noprint"><select id="fMedida" aria-label="Medida del estado del inventario">
+        <option value="unidades">Por unidades</option>
+        <option value="m2">Por m² totales (con terraza o jardín)</option>
+        <option value="m2ib">Por m² interior + balcón</option>
+        <option value="monto">Por monto</option></select></p>
+      <div class="leg"><span><i class="sw" style="background:var(--azul)"></i>Vendido</span><span><i class="sw" style="background:var(--azul2)"></i>Reservado</span><span><i class="sw" style="background:var(--gris)"></i>Disponible</span></div>
+      <div id="estado"></div>
+    </div>
+    <div class="panel">
+      <h2>Reservas por mes</h2>
+      <p class="sub">Unidades hoy reservadas o vendidas, según su fecha de reserva. Las reservas que se cayeron no aparecen, porque el Control de Ventas no las conserva.</p>
+      <div class="leg"><span><i class="sw" style="background:var(--c0)"></i>Vadara</span><span><i class="sw" style="background:var(--c1)"></i>Mangla</span><span><i class="sw" style="background:var(--c2)"></i>Valena</span></div>
+      <div class="chart" id="meses"></div>
+    </div>
+  </section>
+
+  <section class="two">
+    <div class="panel">
+      <h2>Unidades colocadas por asesor</h2>
+      <p class="sub">Reservadas más vendidas a la fecha, con su monto. Los nombres son los que aparecen en la columna ASESOR.</p>
+      <div id="asesores"></div>
+    </div>
+    <div class="panel">
+      <h2>Reservas por asesor y mes</h2>
+      <p class="sub">Últimos seis meses. En verde, los meses en que el asesor alcanzó la meta de <b id="meta"></b> reservas.</p>
+      <div class="scroll"><table id="matriz"></table></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Absorción por número de habitaciones</h2>
+    <p class="sub">Qué producto se está moviendo y cuánto inventario queda de cada uno. El precio promedio es el de lista de las unidades disponibles.</p>
+    <div class="scroll"><table><thead><tr><th>Proyecto</th><th>Habitaciones</th><th class="r">Unidades</th><th class="r">Colocadas</th><th class="r">Disponibles</th><th>Absorción</th><th class="r">Precio promedio disponible</th></tr></thead><tbody id="habs"></tbody></table></div>
+  </section>
+
+  <section class="panel" id="detalle">
+    <h2>Detalle de unidades colocadas</h2>
+    <p class="sub">Una fila por unidad reservada o vendida, de la más reciente a la más antigua.</p>
+    <div class="scroll"><table><thead><tr><th>Proyecto</th><th>Apto</th><th>Tipo</th><th>Estado</th><th>Asesor</th><th>Fecha de reserva</th><th>Canal</th><th class="r">Monto</th></tr></thead><tbody id="tDetalle"></tbody></table></div>
+  </section>
+
+  <section class="panel" id="revisar">
+    <details open>
+      <summary>Datos por revisar en los Controles de Ventas (<span id="nAlertas">0</span>)</summary>
+      <p class="sub">Inconsistencias encontradas al leer los archivos y cómo las trató el panel. Corregirlas en el Control de Ventas las quita de esta lista en la siguiente actualización.</p>
+      <div class="scroll"><table><thead><tr><th>Proyecto</th><th>Unidad</th><th>Observación</th></tr></thead><tbody id="tAlertas"></tbody></table></div>
+    </details>
+  </section>
+
+  <p class="note noprint">Los datos se leen de los tres Controles de Ventas cada 15 minutos, de 6:00 a 20:00. <button class="link" id="salir" type="button">Cerrar sesión en este dispositivo</button></p>
+</div>
+
+<script src="jspdf.umd.min.js"></script>
+<script>
+(function () {
+"use strict";
+var DATOS = "https://asesores.verticecorporacion.com/datos/";
+if (location.hostname === "127.0.0.1" || location.hostname === "localhost") DATOS = "datos/";
+var META = 4, PROY = ["Vadara", "Mangla", "Valena"], COLOR = { Vadara: "#274565", Mangla: "#8a5a2b", Valena: "#5f7a80" };
+var MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+var S = { proyecto: "Todos", medida: "unidades", datos: null, ct: null, priv: null };
+var $ = function (id) { return document.getElementById(id); };
+var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+var fInt = function (v) { return Math.round(v).toLocaleString("en-US"); };
+var fMoney = function (v) { return v >= 1e6 ? "$" + (v / 1e6).toFixed(1) + "M" : v >= 1e3 ? "$" + Math.round(v / 1e3) + "K" : "$" + Math.round(v); };
+var fFull = function (v) { return "$" + fInt(v); };
+var fPct = function (v) { return v.toFixed(1) + "%"; };
+var sgn = function (v) { return v > 0 ? "+" : v < 0 ? "-" : ""; };
+var mesTxt = function (m) { return m ? MESES[+m.slice(5, 7) - 1] + " " + m.slice(0, 4) : "—"; };
+var antes = function (m) { var y = +m.slice(0, 4), mo = +m.slice(5, 7) - 1; if (!mo) { mo = 12; y--; } return y + "-" + String(mo).padStart(2, "0"); };
+var suma = function (a, k) { return a.reduce(function (s, d) { return s + (d[k] || 0); }, 0); };
+var b64 = function (s) { var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+var MED = {
+  unidades: { v: "vendidas", r: "reservadas", d: "disponibles", pct: "pct", f: fInt },
+  m2: { v: "m2_v", r: "m2_r", d: "m2_d", pct: "pct_m2", f: function (v) { return fInt(v) + " m²"; } },
+  m2ib: { v: "m2ib_v", r: "m2ib_r", d: "m2ib_d", pct: "pct_m2ib", f: function (v) { return fInt(v) + " m²"; } },
+  monto: { v: "monto_v", r: "monto_r", d: "valor_disponible", pct: "pct_monto", f: fMoney }
+};
+
+/* ---------- cálculos ---------- */
+function horaGT(iso) {
+  var d = new Date(new Date(iso).getTime() - 6 * 3600e3);   // Guatemala es UTC-6 todo el año
+  return { fecha: d.getUTCDate() + " " + MESES[d.getUTCMonth()] + " " + d.getUTCFullYear(), hora: String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0"), mes: d.toISOString().slice(0, 7) };
+}
+function resumen(U, proyecto, mesAct) {
+  var u = U.filter(function (d) { return proyecto === "Todos" || d.proyecto === proyecto; });
+  var col = u.filter(function (d) { return d.estado === "Reservado" || d.estado === "Vendido"; });
+  var disp = u.filter(function (d) { return d.estado === "Disponible"; });
+  var ven = col.filter(function (d) { return d.estado === "Vendido"; }), res = col.filter(function (d) { return d.estado === "Reservado"; });
+  var neg = col.filter(function (d) { return d.precio_negociado; });
+  var enMes = function (m) { return col.filter(function (d) { return d.mes === m; }).length; };
+  var mesAnt = antes(mesAct), mesPrev = antes(mesAnt), pc = function (a, b) { return b ? Math.round(1000 * a / b) / 10 : 0; };
+  return { proyecto: proyecto, unidades: u.length, colocadas: col.length, vendidas: ven.length, reservadas: res.length, disponibles: disp.length,
+    pct: pc(col.length, u.length), monto: suma(col, "monto"), valor_disponible: suma(disp, "precio_lista"),
+    m2_v: suma(ven, "area"), m2_r: suma(res, "area"), m2_d: suma(disp, "area"), pct_m2: pc(suma(col, "area"), suma(u, "area")),
+    m2ib_v: suma(ven, "area_int_balcon"), m2ib_r: suma(res, "area_int_balcon"), m2ib_d: suma(disp, "area_int_balcon"), pct_m2ib: pc(suma(col, "area_int_balcon"), suma(u, "area_int_balcon")),
+    monto_v: suma(ven, "monto"), monto_r: suma(res, "monto"), pct_monto: pc(suma(col, "monto"), suma(col, "monto") + suma(disp, "precio_lista")),
+    mes_act: mesAct, mes_ant: mesAnt, mes_prev: mesPrev, res_mes: enMes(mesAct), res_ant: enMes(mesAnt), res_delta: enMes(mesAnt) - enMes(mesPrev),
+    n_neg: neg.length, dif_neg: neg.length ? Math.round(1000 * (suma(neg, "precio_negociado") / suma(neg, "precio_lista") - 1)) / 10 : 0 };
+}
+function modelo() {
+  var D = S.datos, U = D.unidades, p = S.proyecto, t = horaGT(D.sincronizado);
+  var enP = U.filter(function (d) { return p === "Todos" || d.proyecto === p; });
+  var col = enP.filter(function (d) { return d.estado === "Reservado" || d.estado === "Vendido"; });
+  var M = { t: t, r: resumen(U, p, t.mes), proys: (p === "Todos" ? PROY : [p]) };
+  M.porProy = M.proys.map(function (x) { return resumen(U, x, t.mes); });
+  // meses: del primero con reservas (de cualquier proyecto) al mes en curso
+  var todos = U.filter(function (d) { return d.mes; }).map(function (d) { return d.mes; }).sort();
+  var meses = [], m = t.mes; while (todos.length && m >= todos[0]) { meses.unshift(m); m = antes(m); }
+  M.meses = meses.map(function (mes) {
+    var parts = M.proys.map(function (x) { var f = col.filter(function (d) { return d.mes === mes && d.proyecto === x; }); return { p: x, n: f.length, monto: suma(f, "monto") }; });
+    return { mes: mes, parts: parts, n: parts.reduce(function (s, d) { return s + d.n; }, 0), monto: parts.reduce(function (s, d) { return s + d.monto; }, 0) };
+  });
+  var g = {};
+  col.forEach(function (d) { var a = g[d.asesor] = g[d.asesor] || { asesor: d.asesor, unidades: 0, monto: 0, meses: {} }; a.unidades++; a.monto += d.monto || 0; if (d.mes) a.meses[d.mes] = (a.meses[d.mes] || 0) + 1; });
+  M.asesores = Object.keys(g).map(function (k) { return g[k]; }).sort(function (a, b) { return b.unidades - a.unidades || b.monto - a.monto; });
+  M.meses6 = meses.slice(-6);
+  M.matriz = M.asesores.map(function (a) { var fila = M.meses6.map(function (x) { return a.meses[x] || 0; }); return { asesor: a.asesor, fila: fila, total: fila.reduce(function (s, x) { return s + x; }, 0) }; })
+    .filter(function (a) { return a.total > 0; }).sort(function (a, b) { return b.total - a.total; });
+  var h = {};
+  enP.forEach(function (d) { var k = d.proyecto + "|" + d.hab, o = h[k] = h[k] || { proyecto: d.proyecto, hab: d.hab, unidades: 0, colocadas: 0, disponibles: 0, s: 0 }; o.unidades++; if (d.estado === "Disponible") { o.disponibles++; o.s += d.precio_lista; } else if (d.estado !== "Bloqueado") o.colocadas++; });
+  M.habs = Object.keys(h).map(function (k) { var o = h[k]; o.pct = Math.round(1000 * o.colocadas / o.unidades) / 10; o.prom = o.disponibles ? o.s / o.disponibles : null; return o; })
+    .sort(function (a, b) { return PROY.indexOf(a.proyecto) - PROY.indexOf(b.proyecto) || a.hab - b.hab; });
+  M.detalle = col.slice().sort(function (a, b) { return (b.fecha_reserva || "").localeCompare(a.fecha_reserva || ""); });
+  M.alertas = D.alertas.filter(function (d) { return p === "Todos" || d.proyecto === p; });
+  return M;
+}
+
+/* ---------- pantalla ---------- */
+function pintar() {
+  var M = modelo(), r = M.r, K = MED[S.medida];
+  $("actualizado").textContent = M.t.fecha + ", " + M.t.hora;
+  $("meta").textContent = META;
+  $("take").innerHTML = "<b>" + fInt(r.colocadas) + "</b> de <b>" + fInt(r.unidades) + "</b> unidades están reservadas o vendidas (<b>" + fPct(r.pct) + "</b>), por <b>" + fMoney(r.monto) + "</b>. Quedan <b>" + fInt(r.disponibles) + "</b> disponibles, con valor de lista de <b>" + fMoney(r.valor_disponible) + "</b>.";
+  var card = function (lab, num, note) { return '<div class="card"><div class="lab">' + lab + '</div><div class="num">' + num + '</div><div class="note">' + note + "</div></div>"; };
+  $("cards").innerHTML =
+    card("Unidades colocadas", fInt(r.colocadas), fInt(r.vendidas) + " vendidas y " + fInt(r.reservadas) + " reservadas, a la fecha") +
+    card("Monto colocado", fMoney(r.monto), "Precio negociado si está registrado; si no, precio de lista con impuestos") +
+    card("Absorción", fPct(r.pct), "Unidades reservadas o vendidas sobre el total del proyecto") +
+    card("Reservas en " + mesTxt(r.mes_ant), fInt(r.res_ant), '<span class="' + (r.res_delta > 0 ? "up" : r.res_delta < 0 ? "down" : "") + '">' + sgn(r.res_delta) + Math.abs(r.res_delta) + "</span> contra " + mesTxt(r.mes_prev) + ". Van " + r.res_mes + " en " + mesTxt(r.mes_act)) +
+    card("Negociado contra lista", sgn(r.dif_neg) + Math.abs(r.dif_neg).toFixed(1) + "%", "Promedio en las " + r.n_neg + " unidades con precio negociado registrado");
+  $("estado").innerHTML = M.porProy.map(function (x) {
+    var seg = function (k, c) { return x[k] ? '<div style="flex:' + x[k] + " 1 0;background:" + c + '"></div>' : ""; };
+    return '<div class="srow"><div class="sname">' + esc(x.proyecto) + '</div><div class="sval">' + fPct(x[K.pct]) + '</div><div class="strack">' + seg(K.v, "var(--azul)") + seg(K.r, "var(--azul2)") + seg(K.d, "var(--gris)") +
+      '</div><div class="scap">Vendido ' + K.f(x[K.v]) + " · Reservado " + K.f(x[K.r]) + " · Disponible " + K.f(x[K.d]) + "</div></div>";
+  }).join("");
+  pintarMeses(M);
+  var max = Math.max.apply(null, M.asesores.map(function (a) { return a.unidades; }).concat([1]));
+  $("asesores").innerHTML = M.asesores.map(function (a) { return '<div class="arow"><div class="aname">' + esc(a.asesor) + '</div><div><div class="abar" style="width:' + (100 * a.unidades / max) + '%"></div></div><div class="aval"><b>' + a.unidades + "</b> · " + fMoney(a.monto) + "</div></div>"; }).join("") || '<p class="note">Sin unidades colocadas.</p>';
+  $("matriz").innerHTML = "<thead><tr><th>Asesor</th>" + M.meses6.map(function (x) { return '<th class="r">' + MESES[+x.slice(5, 7) - 1] + "</th>"; }).join("") + '<th class="r">Total</th></tr></thead><tbody>' +
+    (M.matriz.map(function (a) { return "<tr><td>" + esc(a.asesor) + "</td>" + a.fila.map(function (n) { return '<td class="r ' + (n >= META ? "hit" : n ? "" : "zero") + '">' + (n || "·") + "</td>"; }).join("") + '<td class="r">' + a.total + "</td></tr>"; }).join("") || '<tr><td class="zero" colspan="8">Sin reservas en estos meses.</td></tr>') + "</tbody>";
+  $("habs").innerHTML = M.habs.map(function (o) { return "<tr><td>" + esc(o.proyecto) + "</td><td>" + o.hab + '</td><td class="r">' + o.unidades + '</td><td class="r">' + o.colocadas + '</td><td class="r">' + o.disponibles + '</td><td><span class="mini"><i style="width:' + o.pct + '%"></i></span>' + fPct(o.pct) + '</td><td class="r">' + (o.prom ? fFull(o.prom) : "—") + "</td></tr>"; }).join("");
+  var fecha = function (f) { return f ? +f.slice(8, 10) + " " + mesTxt(f) : "Sin fecha"; };
+  $("tDetalle").innerHTML = M.detalle.map(function (d) { return "<tr><td>" + esc(d.proyecto) + "</td><td>" + esc(d.apto) + "</td><td>" + esc(d.tipo) + "</td><td>" + esc(d.estado) + "</td><td>" + esc(d.asesor) + "</td><td>" + fecha(d.fecha_reserva) + "</td><td>" + esc(d.canal || "—") + '</td><td class="r">' + fFull(d.monto) + "</td></tr>"; }).join("");
+  $("nAlertas").textContent = M.alertas.length;
+  $("tAlertas").innerHTML = M.alertas.map(function (a) { return "<tr><td>" + esc(a.proyecto) + "</td><td>" + esc(a.apto) + "</td><td>" + esc(a.alerta) + "</td></tr>"; }).join("") || '<tr><td class="zero" colspan="3">Sin observaciones.</td></tr>';
+  Array.prototype.forEach.call(document.querySelectorAll(".plogos img"), function (i) { i.hidden = S.proyecto !== "Todos" && i.getAttribute("data-p") !== S.proyecto; });
+}
+function pintarMeses(M) {
+  var el = $("meses"), W = Math.max(280, el.clientWidth || 600), H = 240, m = { t: 20, r: 4, b: 38, l: 28 }, D = M.meses;
+  if (!D.length) { el.innerHTML = '<p class="note">Sin reservas con fecha.</p>'; return; }
+  var maxN = Math.max.apply(null, D.map(function (d) { return d.n; }).concat([1])), paso = Math.max(1, Math.ceil(maxN / 4 / 5) * 5); if (maxN <= 8) paso = 2; if (maxN <= 4) paso = 1;
+  var top = Math.ceil(maxN / paso) * paso, y = function (v) { return H - m.b - (H - m.b - m.t) * v / top; };
+  var band = (W - m.l - m.r) / D.length, bw = band * 0.72, x = function (i) { return m.l + band * i + (band - bw) / 2; };
+  var s = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Barras de reservas por mes">';
+  for (var v = 0; v <= top; v += paso) s += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="#e6eaef"/><text class="tick" x="' + (m.l - 6) + '" y="' + (y(v) + 4) + '" text-anchor="end">' + v + "</text>";
+  D.forEach(function (d, i) {
+    var acc = 0;
+    d.parts.forEach(function (p) { if (!p.n) return; s += '<rect x="' + x(i) + '" width="' + bw + '" y="' + y(acc + p.n) + '" height="' + Math.max(0, y(acc) - y(acc + p.n) - 1) + '" fill="' + COLOR[p.p] + '"/>'; acc += p.n; });
+    var cx = x(i) + bw / 2;
+    if (d.n) s += '<text class="tot" x="' + cx + '" y="' + (y(d.n) - 5) + '" text-anchor="middle">' + d.n + "</text>";
+    s += '<text class="tick" x="' + cx + '" y="' + (H - m.b + 15) + '" text-anchor="middle">' + MESES[+d.mes.slice(5, 7) - 1] + "</text>";
+    if (i === 0 || d.mes.slice(5, 7) === "01") s += '<text class="tick" x="' + cx + '" y="' + (H - m.b + 30) + '" text-anchor="middle">' + d.mes.slice(0, 4) + "</text>";
+    s += '<rect data-i="' + i + '" x="' + (m.l + band * i) + '" width="' + band + '" y="' + m.t + '" height="' + (H - m.b - m.t) + '" fill="transparent"/>';
+  });
+  el.innerHTML = s + '</svg><div class="tip" hidden></div>';
+  var tip = el.querySelector(".tip");
+  Array.prototype.forEach.call(el.querySelectorAll("rect[data-i]"), function (rc) {
+    var d = D[+rc.getAttribute("data-i")], i = +rc.getAttribute("data-i");
+    rc.addEventListener("pointermove", function () {
+      tip.innerHTML = "<div>" + mesTxt(d.mes) + ": " + d.n + (d.n === 1 ? " reserva" : " reservas") + " · " + fFull(d.monto) + "</div>" + (d.parts.length > 1 ? d.parts.filter(function (p) { return p.n; }).map(function (p) { return "<div>" + p.p + ": " + p.n + " · " + fFull(p.monto) + "</div>"; }).join("") : "");
+      tip.hidden = false; tip.style.left = Math.max(0, Math.min(W - tip.offsetWidth, x(i) + bw / 2 - tip.offsetWidth / 2)) + "px";
+    });
+    rc.addEventListener("pointerleave", function () { tip.hidden = true; });
+  });
+}
+
+/* ---------- PDF ---------- */
+var imgCache = {};
+function imagen(src) {
+  if (imgCache[src]) return Promise.resolve(imgCache[src]);
+  return new Promise(function (ok, mal) { var im = new Image(); im.onload = function () { var c = document.createElement("canvas"); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext("2d").drawImage(im, 0, 0); ok(imgCache[src] = { data: c.toDataURL("image/png"), w: im.naturalWidth, h: im.naturalHeight }); }; im.onerror = mal; im.src = src; });
+}
+function generarPDF() {
+  var M = modelo(), r = M.r, K = MED[S.medida], btn = $("pdf");
+  btn.disabled = true; btn.textContent = "Generando…";
+  var srcs = ["logo-vertice.png"].concat(M.proys.map(function (p) { return "logo-" + p.toLowerCase() + ".png"; }));
+  return Promise.all(srcs.map(imagen)).then(function (L) {
+    var doc = new window.jspdf.jsPDF({ unit: "pt", format: "letter" }), PW = 612, PH = 792, mx = 40, CW = PW - 2 * mx, y = 0;
+    var AZ = [39, 69, 101], AZ2 = [147, 167, 189], GR = [227, 231, 236], TX = [28, 39, 51], SU = [93, 107, 122], LN = [223, 228, 234];
+    var rgb = function (h) { return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; };
+    var T = function (s, x, yy, o) { o = o || {}; doc.setFont("helvetica", o.b ? "bold" : "normal"); doc.setFontSize(o.s || 9); doc.setTextColor.apply(doc, o.c || TX); doc.text(String(s), x, yy, { align: o.a || "left", maxWidth: o.w }); };
+    var titulo = function (s, nota) { T(s, mx, y, { b: 1, s: 11.5, c: AZ }); y += 12; if (nota) { T(nota, mx, y, { s: 7.5, c: SU, w: CW }); y += 9 * doc.splitTextToSize(nota, CW).length; } y += 4; };
+    var cabecera = function () {
+      var lv = L[0], hv = 46; doc.addImage(lv.data, "PNG", mx, 30, hv * lv.w / lv.h, hv);
+      var tx = mx + hv * lv.w / lv.h + 14;
+      T("Reporte de ventas", tx, 46, { b: 1, s: 17, c: AZ });
+      T(S.proyecto === "Todos" ? "Vadara, Mangla y Valena" : document.querySelector('#fProyecto option[value="' + S.proyecto + '"]').textContent, tx, 60, { s: 10 });
+      T("Datos al " + M.t.fecha + ", " + M.t.hora + " (hora de Guatemala)", tx, 72, { s: 8, c: SU });
+      var px = PW - mx;
+      L.slice(1).reverse().forEach(function (im) { var h = 24, w = Math.min(84, h * im.w / im.h); h = w * im.h / im.w; px -= w; doc.addImage(im.data, "PNG", px, 30 + (30 - h) / 2, w, h); px -= 12; });
+      doc.setDrawColor.apply(doc, LN); doc.setLineWidth(0.8); doc.line(mx, 86, PW - mx, 86); y = 104;
+    };
+    var pie = function () { var n = doc.getNumberOfPages(); for (var i = 1; i <= n; i++) { doc.setPage(i); T("Vértice Desarrollos · Fuente: Controles de Ventas de cada proyecto · Uso interno de Junta Directiva", mx, PH - 26, { s: 7, c: SU }); T("Página " + i + " de " + n, PW - mx, PH - 26, { s: 7, c: SU, a: "right" }); } };
+    var cabe = function (alto) { if (y + alto > PH - 44) { doc.addPage(); cabecera(); } };
+
+    cabecera();
+    var res = fInt(r.colocadas) + " de " + fInt(r.unidades) + " unidades están reservadas o vendidas (" + fPct(r.pct) + "), por " + fFull(r.monto) + ". Quedan " + fInt(r.disponibles) + " disponibles, con valor de lista de " + fFull(r.valor_disponible) + ".";
+    T(res, mx, y, { s: 10, w: CW }); y += 13 * doc.splitTextToSize(res, CW).length + 8;
+    // indicadores
+    var ks = [["Unidades colocadas", fInt(r.colocadas), r.vendidas + " vendidas, " + r.reservadas + " reservadas"], ["Monto colocado", fMoney(r.monto), "Negociado o, si no hay, lista"], ["Absorción", fPct(r.pct), "Sobre unidades totales"],
+      ["Reservas en " + mesTxt(r.mes_ant), fInt(r.res_ant), sgn(r.res_delta) + Math.abs(r.res_delta) + " contra " + mesTxt(r.mes_prev) + "; van " + r.res_mes + " en " + mesTxt(r.mes_act)], ["Negociado contra lista", sgn(r.dif_neg) + Math.abs(r.dif_neg).toFixed(1) + "%", "En " + r.n_neg + " unidades con precio negociado"]];
+    var kw = (CW - 4 * 8) / 5;
+    ks.forEach(function (k, i) { var x = mx + i * (kw + 8); doc.setDrawColor.apply(doc, LN); doc.setFillColor(255, 255, 255); doc.roundedRect(x, y, kw, 62, 4, 4, "S"); T(k[0], x + 7, y + 13, { s: 7.5, c: SU, w: kw - 12 }); T(k[1], x + 7, y + 36, { b: 1, s: 15, c: AZ }); T(k[2], x + 7, y + 48, { s: 6.5, c: SU, w: kw - 12 }); });
+    y += 62 + 22;
+    // estado del inventario
+    var nombreMed = { unidades: "por unidades", m2: "por m² totales", m2ib: "por m² interior + balcón", monto: "por monto" }[S.medida];
+    titulo("Estado del inventario, " + nombreMed, "El porcentaje es la absorción en esa medida" + (S.medida === "monto" ? "; lo disponible va a precio de lista." : "."));
+    var lx = mx; [["Vendido", AZ], ["Reservado", AZ2], ["Disponible", GR]].forEach(function (l) { doc.setFillColor.apply(doc, l[1]); doc.rect(lx, y - 6, 7, 7, "F"); T(l[0], lx + 10, y, { s: 7.5, c: SU }); lx += 62; }); y += 12;
+    M.porProy.forEach(function (x) {
+      T(x.proyecto, mx, y, { b: 1, s: 9 }); T(fPct(x[K.pct]), PW - mx, y, { b: 1, s: 9, a: "right" }); y += 5;
+      var tot = x[K.v] + x[K.r] + x[K.d] || 1, bx = mx;
+      [[K.v, AZ], [K.r, AZ2], [K.d, GR]].forEach(function (s) { var w = CW * x[s[0]] / tot; if (w > 0) { doc.setFillColor.apply(doc, s[1]); doc.rect(bx, y, Math.max(0.5, w - 0.8), 9, "F"); } bx += w; });
+      y += 19; T("Vendido " + K.f(x[K.v]) + "  ·  Reservado " + K.f(x[K.r]) + "  ·  Disponible " + K.f(x[K.d]), mx, y, { s: 7.5, c: SU }); y += 16;
+    });
+    y += 8;
+    // reservas por mes
+    cabe(200);
+    titulo("Reservas por mes", "Unidades hoy reservadas o vendidas, según su fecha de reserva. Las reservas que se cayeron no aparecen.");
+    if (M.proys.length > 1) { lx = mx; M.proys.forEach(function (p) { doc.setFillColor.apply(doc, rgb(COLOR[p])); doc.rect(lx, y - 6, 7, 7, "F"); T(p, lx + 10, y, { s: 7.5, c: SU }); lx += 58; }); y += 10; }
+    var D = M.meses, ch = 120, x0 = mx + 18, cw = CW - 18, maxN = Math.max.apply(null, D.map(function (d) { return d.n; }).concat([1])), paso = maxN <= 4 ? 1 : maxN <= 8 ? 2 : Math.ceil(maxN / 4 / 5) * 5, top = Math.ceil(maxN / paso) * paso, y0 = y + 12 + ch;
+    for (var v = 0; v <= top; v += paso) { var gy = y0 - ch * v / top; doc.setDrawColor(232, 236, 240); doc.setLineWidth(0.5); doc.line(x0, gy, x0 + cw, gy); T(v, x0 - 4, gy + 2.5, { s: 7, c: SU, a: "right" }); }
+    var band = cw / Math.max(1, D.length), bw = Math.min(34, band * 0.7);
+    D.forEach(function (d, i) {
+      var bx = x0 + band * i + (band - bw) / 2, acc = 0;
+      d.parts.forEach(function (p) { if (!p.n) return; var h = ch * p.n / top; doc.setFillColor.apply(doc, rgb(COLOR[p.p])); doc.rect(bx, y0 - ch * acc / top - h, bw, Math.max(0.5, h - 0.6), "F"); acc += p.n; });
+      if (d.n) T(d.n, bx + bw / 2, y0 - ch * d.n / top - 3, { s: 7.5, a: "center" });
+      T(MESES[+d.mes.slice(5, 7) - 1], bx + bw / 2, y0 + 10, { s: 7.5, c: SU, a: "center" });
+      if (i === 0 || d.mes.slice(5, 7) === "01") T(d.mes.slice(0, 4), bx + bw / 2, y0 + 19, { s: 7, c: SU, a: "center" });
+    });
+    y = y0 + 34;
+    // tabla genérica
+    var tabla = function (cols, filas) {
+      var fila = function (celdas, o) { var x = mx; cols.forEach(function (c, i) { var cel = celdas[i], txt = cel && cel.t != null ? cel.t : cel, col = cel && cel.c; T(txt == null ? "" : txt, c.a === "right" ? x + c.w - 4 : x + 3, y, { s: 8, b: o && o.b, c: col || (o && o.c) || TX, a: c.a }); x += c.w; }); doc.setDrawColor.apply(doc, LN); doc.setLineWidth(0.5); doc.line(mx, y + 4, mx + CW, y + 4); y += 14; };
+      var enc = function () { fila(cols.map(function (c) { return c.h; }), { b: 1, c: SU }); };
+      enc(); filas.forEach(function (f) { if (y > PH - 56) { doc.addPage(); cabecera(); enc(); } fila(f); });
+      y += 12;
+    };
+    // asesores
+    cabe(60 + Math.min(M.asesores.length, 6) * 13);
+    titulo("Unidades colocadas por asesor", "Reservadas más vendidas a la fecha, con su monto.");
+    var maxA = Math.max.apply(null, M.asesores.map(function (a) { return a.unidades; }).concat([1]));
+    M.asesores.forEach(function (a) { if (y > PH - 56) { doc.addPage(); cabecera(); } T(a.asesor, mx, y, { s: 8 }); doc.setFillColor.apply(doc, AZ); doc.rect(mx + 110, y - 6.5, Math.max(1.5, (CW - 250) * a.unidades / maxA), 7.5, "F"); T(a.unidades + "  ·  " + fFull(a.monto), PW - mx, y, { s: 8, a: "right" }); y += 13; });
+    y += 12;
+    // matriz
+    cabe(60 + Math.min(M.matriz.length, 5) * 14);
+    titulo("Reservas por asesor y mes", "Últimos seis meses. En verde, los meses en que el asesor alcanzó la meta de " + META + " reservas.");
+    var wm = (CW - 130 - 50) / Math.max(1, M.meses6.length);
+    tabla([{ h: "Asesor", w: 130 }].concat(M.meses6.map(function (x) { return { h: mesTxt(x), w: wm, a: "right" }; })).concat([{ h: "Total", w: 50, a: "right" }]),
+      M.matriz.map(function (a) { return [a.asesor].concat(a.fila.map(function (n) { return { t: n || "·", c: n >= META ? [29, 122, 70] : n ? TX : SU }; })).concat([a.total]); }));
+    // habitaciones
+    cabe(60 + M.habs.length * 14);
+    titulo("Absorción por número de habitaciones", "El precio promedio es el de lista de las unidades disponibles.");
+    tabla([{ h: "Proyecto", w: 90 }, { h: "Habitaciones", w: 75 }, { h: "Unidades", w: 60, a: "right" }, { h: "Colocadas", w: 62, a: "right" }, { h: "Disponibles", w: 66, a: "right" }, { h: "Absorción", w: 60, a: "right" }, { h: "Precio prom. disponible", w: CW - 413, a: "right" }],
+      M.habs.map(function (o) { return [o.proyecto, o.hab, o.unidades, o.colocadas, o.disponibles, fPct(o.pct), o.prom ? fFull(o.prom) : "—"]; }));
+    pie();
+    var f = S.datos.sincronizado.slice(0, 10);
+    doc.save("Reporte de ventas " + (S.proyecto === "Todos" ? "Vertice" : S.proyecto) + " " + f + ".pdf");
+  }).catch(function (e) { alert("No se pudo generar el PDF: " + (e && e.message || e)); })
+    .then(function () { btn.disabled = false; btn.textContent = "Generar reporte PDF"; });
+}
+
+/* ---------- acceso y datos ---------- */
+function traer(n) { return fetch(DATOS + n + "?t=" + Date.now(), { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("red"); return r.json(); }); }
+function abrirLlave(clave) {
+  return traer("reporte.llave.json").then(function (env) {
+    return crypto.subtle.importKey("raw", new TextEncoder().encode(clave), "PBKDF2", false, ["deriveKey"]).then(function (k) {
+      return crypto.subtle.deriveKey({ name: "PBKDF2", salt: b64(env.sal), iterations: env.iter, hash: "SHA-256" }, k, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+    }).then(function (k) { return crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(env.iv) }, k, b64(env.ct)); })
+      .then(function (pk8) { return crypto.subtle.importKey("pkcs8", pk8, { name: "RSA-OAEP", hash: "SHA-256" }, false, ["decrypt"]); }, function () { throw new Error("clave"); })
+      .then(function (priv) { S.priv = priv; S.llaveId = env.id; });
+  });
+}
+function cargar() {
+  return traer("reporte.enc.json").then(function (env) {
+    if (env.ct === S.ct) return false;
+    if (env.llave !== S.llaveId) throw new Error("llave");
+    return crypto.subtle.decrypt({ name: "RSA-OAEP" }, S.priv, b64(env.ek)).then(function (raw) { return crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]); })
+      .then(function (k) { return crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(env.iv) }, k, b64(env.ct)); })
+      .then(function (buf) { S.datos = JSON.parse(new TextDecoder().decode(buf)); S.ct = env.ct; return true; });
+  });
+}
+function entrar(clave, silencioso) {
+  $("err").textContent = ""; $("entrar").disabled = true;
+  if (!window.crypto || !crypto.subtle) { $("puerta").hidden = false; $("err").textContent = "Este navegador no puede abrir el panel protegido. Usa la dirección con https://"; return Promise.resolve(); }
+  return abrirLlave(clave).then(cargar).then(function () {
+    try { localStorage.setItem("rep_clave", clave); } catch (e) {}
+    $("puerta").hidden = true; $("panel").hidden = false; pintar();
+  }).catch(function (e) {
+    $("puerta").hidden = false; $("panel").hidden = true;
+    if (e.message === "clave") { try { localStorage.removeItem("rep_clave"); } catch (x) {} if (!silencioso) $("err").textContent = "Contraseña incorrecta."; }
+    else if (e.message === "llave") $("err").textContent = "Los datos aún no se han publicado con la llave actual. Intenta de nuevo en unos minutos.";
+    else $("err").textContent = "No se pudieron cargar los datos. Revisa tu conexión e intenta de nuevo.";
+  }).then(function () { $("entrar").disabled = false; });
+}
+$("fClave").addEventListener("submit", function (ev) { ev.preventDefault(); var c = $("clave").value.trim(); if (c) entrar(c); });
+$("fProyecto").addEventListener("change", function () { S.proyecto = this.value; pintar(); });
+$("fMedida").addEventListener("change", function () { S.medida = this.value; pintar(); });
+$("pdf").addEventListener("click", generarPDF);
+$("salir").addEventListener("click", function () { try { localStorage.removeItem("rep_clave"); } catch (e) {} location.reload(); });
+window.addEventListener("resize", function () { if (S.datos) pintarMeses(modelo()); });
+setInterval(function () { if (S.priv && !document.hidden) cargar().then(function (nuevo) { if (nuevo) pintar(); }).catch(function () {}); }, 60000);
+var guardada = null; try { guardada = localStorage.getItem("rep_clave"); } catch (e) {}
+if (guardada) entrar(guardada, true); else $("puerta").hidden = false;
+})();
+</script>
+</body>
+</html>
