@@ -20,6 +20,12 @@ h2{font-size:16px;font-weight:600;margin:0 0 2px}
 .pick{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}
 .pick label{font-size:12.5px;color:var(--suave)}
 select{font:inherit;padding:7px 10px;border:1px solid var(--linea);border-radius:8px;background:#fff;color:var(--tinta)}
+.periodo .prow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.periodo label{font-size:12.5px;color:var(--suave);display:flex;gap:5px;align-items:center}
+input[type=date]{font:inherit;padding:6px 8px;border:1px solid var(--linea);border-radius:8px;background:#fff;color:var(--tinta)}
+.chip{font:inherit;padding:7px 12px;border-radius:8px;border:1px solid var(--linea);background:#fff;color:var(--tinta);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--azul);border-color:var(--azul);color:#fff;font-weight:600}
+.aviso{margin:0;padding:10px 14px;border:1px solid var(--azul2);border-radius:10px;background:#eef2f7;font-size:13px}
 .plogos{display:flex;gap:14px;align-items:center}
 .plogos img{height:40px;width:auto;max-width:130px;object-fit:contain}
 .btn{font:inherit;font-weight:600;padding:9px 16px;border-radius:8px;border:1px solid var(--azul);background:var(--azul);color:#fff;cursor:pointer}
@@ -98,16 +104,26 @@ details summary{cursor:pointer;font-weight:600}
           <option value="Mangla">Mangla (El Paredón)</option>
           <option value="Valena">Valena (Zona 14)</option>
         </select></label>
+      <div class="periodo">
+        <span class="lab">Periodo del reporte</span>
+        <div class="prow">
+          <button class="chip" id="aLaFecha" type="button" aria-pressed="true">A la fecha</button>
+          <label>Desde <input type="date" id="fDesde" aria-label="Desde"></label>
+          <label>Hasta <input type="date" id="fHasta" aria-label="Hasta"></label>
+        </div>
+      </div>
       <div class="plogos"><img data-p="Vadara" src="logo-vadara.png" alt="Vadara"><img data-p="Mangla" src="logo-mangla.png" alt="Mangla El Paredón"><img data-p="Valena" src="logo-valena.png" alt="Valena"></div>
       <button class="btn" id="pdf" type="button">Generar reporte PDF</button>
     </div>
   </header>
 
+  <p class="aviso" id="avisoPeriodo" hidden></p>
+
   <section class="cards" id="cards"></section>
 
   <section class="two">
     <div class="panel">
-      <h2>Estado del inventario</h2>
+      <h2>Estado del inventario a la fecha</h2>
       <p class="sub">Inventario por estado en la pestaña oficial de cada Control de Ventas. El porcentaje es la absorción en la medida elegida; por monto, lo disponible va a precio de lista.</p>
       <p class="sub noprint"><select id="fMedida" aria-label="Medida del estado del inventario">
         <option value="unidades">Por unidades</option>
@@ -195,7 +211,7 @@ var DATOS = "https://asesores.verticecorporacion.com/datos/";
 if (location.hostname === "127.0.0.1" || location.hostname === "localhost") DATOS = "datos/";
 var META = 4, PROY = ["Vadara", "Mangla", "Valena"], COLOR = { Vadara: "#274565", Mangla: "#8a5a2b", Valena: "#5f7a80" };
 var MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
-var S = { proyecto: "Todos", medida: "unidades", ventana: "6m", datos: null, ct: null, priv: null };
+var S = { proyecto: "Todos", medida: "unidades", ventana: "6m", desde: "", hasta: "", datos: null, ct: null, priv: null };
 var $ = function (id) { return document.getElementById(id); };
 var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
 var fInt = function (v) { return Math.round(v).toLocaleString("en-US"); };
@@ -219,9 +235,11 @@ function horaGT(iso) {
   var d = new Date(new Date(iso).getTime() - 6 * 3600e3);   // Guatemala es UTC-6 todo el año
   return { fecha: d.getUTCDate() + " " + MESES[d.getUTCMonth()] + " " + d.getUTCFullYear(), hora: String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0"), mes: d.toISOString().slice(0, 7) };
 }
-function resumen(U, proyecto, mesAct) {
+function enRango(R) { return function (d) { return !R || (d.fecha_reserva && d.fecha_reserva >= R.d && d.fecha_reserva <= R.h); }; }
+function fechaTxt(f) { return +f.slice(8, 10) + " " + mesTxt(f); }
+function resumen(U, proyecto, mesAct, R) {
   var u = U.filter(function (d) { return proyecto === "Todos" || d.proyecto === proyecto; });
-  var col = u.filter(function (d) { return d.estado === "Reservado" || d.estado === "Vendido"; });
+  var col = u.filter(function (d) { return d.estado === "Reservado" || d.estado === "Vendido"; }).filter(enRango(R));
   var disp = u.filter(function (d) { return d.estado === "Disponible"; });
   var ven = col.filter(function (d) { return d.estado === "Vendido"; }), res = col.filter(function (d) { return d.estado === "Reservado"; });
   var neg = col.filter(function (d) { return d.precio_negociado; });
@@ -238,12 +256,21 @@ function resumen(U, proyecto, mesAct) {
 function modelo() {
   var D = S.datos, U = D.unidades, p = S.proyecto, t = horaGT(D.sincronizado);
   var enP = U.filter(function (d) { return p === "Todos" || d.proyecto === p; });
-  var col = enP.filter(function (d) { return d.estado === "Reservado" || d.estado === "Vendido"; });
-  var M = { t: t, r: resumen(U, p, t.mes), proys: (p === "Todos" ? PROY : [p]) };
-  M.porProy = M.proys.map(function (x) { return resumen(U, x, t.mes); });
-  // meses: del primero con reservas (de cualquier proyecto) al mes en curso
   var todos = U.filter(function (d) { return d.mes; }).map(function (d) { return d.mes; }).sort();
-  var meses = [], m = t.mes; while (todos.length && m >= todos[0]) { meses.unshift(m); m = antes(m); }
+  var hoy = new Date(new Date(D.sincronizado).getTime() - 6 * 3600e3).toISOString().slice(0, 10), primera = U.filter(function (d) { return d.fecha_reserva; }).map(function (d) { return d.fecha_reserva; }).sort()[0] || hoy;
+  // Periodo del reporte: null = a la fecha. Con periodo, las ventas cuentan solo unidades con fecha de reserva dentro de él.
+  var R = null;
+  if (S.desde || S.hasta) { R = { d: S.desde || primera, h: S.hasta || hoy }; if (R.d > R.h) R = { d: R.h, h: R.d }; }
+  var dentro = enRango(R), colocada = function (d) { return (d.estado === "Reservado" || d.estado === "Vendido") && dentro(d); };
+  var col = enP.filter(colocada);
+  var M = { t: t, r: resumen(U, p, t.mes, R), hoy: resumen(U, p, t.mes, null), proys: (p === "Todos" ? PROY : [p]), R: R, hoyISO: hoy, primera: primera };
+  M.porProy = M.proys.map(function (x) { return resumen(U, x, t.mes, null); });
+  // meses: del primero con reservas (de cualquier proyecto) al mes en curso
+  var mIni = todos.length ? todos[0] : t.mes, mFin = t.mes;
+  if (R) { if (R.d.slice(0, 7) > mIni) mIni = R.d.slice(0, 7); if (R.h.slice(0, 7) < mFin) mFin = R.h.slice(0, 7); }
+  var meses = [], m = mFin; while (todos.length && m >= mIni) { meses.unshift(m); m = antes(m); }
+  M.periodoTxt = R ? "Del " + fechaTxt(R.d) + " al " + fechaTxt(R.h) : "A la fecha";
+  M.nMeses = Math.max(1, meses.length);
   M.meses = meses.map(function (mes) {
     var parts = M.proys.map(function (x) { var f = col.filter(function (d) { return d.mes === mes && d.proyecto === x; }); return { p: x, n: f.length, monto: suma(f, "monto") }; });
     return { mes: mes, parts: parts, n: parts.reduce(function (s, d) { return s + d.n; }, 0), monto: parts.reduce(function (s, d) { return s + d.monto; }, 0) };
@@ -255,22 +282,40 @@ function modelo() {
   var anioAct = t.mes.slice(0, 4), V = S.ventana;
   M.anios = meses.map(function (x) { return x.slice(0, 4); }).filter(function (x, i, a) { return a.indexOf(x) === i; });
   if (V.slice(0, 2) === "y:" && M.anios.indexOf(V.slice(2)) < 0) V = S.ventana = "6m";
-  M.meses6 = V === "todo" ? meses : V === "anio" ? meses.filter(function (x) { return x.slice(0, 4) === anioAct; }) : V.slice(0, 2) === "y:" ? meses.filter(function (x) { return x.slice(0, 4) === V.slice(2); }) : meses.slice(-6);
-  M.ventanaTxt = V === "todo" ? "Desde el inicio (" + mesTxt(meses[0]) + ")" : V === "anio" ? "Este año (" + anioAct + ")" : V.slice(0, 2) === "y:" ? "Año " + V.slice(2) : "Últimos 6 meses";
+  M.meses6 = R ? meses : V === "todo" ? meses : V === "anio" ? meses.filter(function (x) { return x.slice(0, 4) === anioAct; }) : V.slice(0, 2) === "y:" ? meses.filter(function (x) { return x.slice(0, 4) === V.slice(2); }) : meses.slice(-6);
+  M.ventanaTxt = R ? M.periodoTxt : V === "todo" ? "Desde el inicio (" + mesTxt(meses[0]) + ")" : V === "anio" ? "Este año (" + anioAct + ")" : V.slice(0, 2) === "y:" ? "Año " + V.slice(2) : "Últimos 6 meses";
   var variosAnios = M.meses6.length && M.meses6[0].slice(0, 4) !== M.meses6[M.meses6.length - 1].slice(0, 4);
   M.mesCorto = function (x) { return MESES[+x.slice(5, 7) - 1] + (variosAnios ? " " + x.slice(2, 4) : ""); };
   M.matriz = M.asesores.map(function (a) { var fila = M.meses6.map(function (x) { return a.meses[x] || 0; }); return { asesor: a.asesor, fila: fila, total: fila.reduce(function (s, x) { return s + x; }, 0) }; })
     .filter(function (a) { return a.total > 0; }).sort(function (a, b) { return b.total - a.total; });
   var h = {};
-  enP.forEach(function (d) { var k = d.proyecto + "|" + d.hab, o = h[k] = h[k] || { proyecto: d.proyecto, hab: d.hab, unidades: 0, colocadas: 0, disponibles: 0, s: 0 }; o.unidades++; if (d.estado === "Disponible") { o.disponibles++; o.s += d.precio_lista; } else if (d.estado !== "Bloqueado") o.colocadas++; });
+  enP.forEach(function (d) { var k = d.proyecto + "|" + d.hab, o = h[k] = h[k] || { proyecto: d.proyecto, hab: d.hab, unidades: 0, colocadas: 0, disponibles: 0, s: 0 }; o.unidades++; if (d.estado === "Disponible") { o.disponibles++; o.s += d.precio_lista; } else if (colocada(d)) o.colocadas++; });
   M.habs = Object.keys(h).map(function (k) { var o = h[k]; o.pct = Math.round(1000 * o.colocadas / o.unidades) / 10; o.prom = o.disponibles ? o.s / o.disponibles : null; return o; })
     .sort(function (a, b) { return PROY.indexOf(a.proyecto) - PROY.indexOf(b.proyecto) || a.hab - b.hab; });
   var nv = {};
-  enP.forEach(function (d) { var k = d.proyecto + "|" + d.nivel, o = nv[k] = nv[k] || { proyecto: d.proyecto, nivel: d.nivel, unidades: 0, colocadas: 0 }; o.unidades++; if (d.estado === "Reservado" || d.estado === "Vendido") o.colocadas++; });
+  enP.forEach(function (d) { var k = d.proyecto + "|" + d.nivel, o = nv[k] = nv[k] || { proyecto: d.proyecto, nivel: d.nivel, unidades: 0, colocadas: 0 }; o.unidades++; if (colocada(d)) o.colocadas++; });
   M.niveles = M.proys.map(function (x) { return { proyecto: x, filas: Object.keys(nv).map(function (k) { return nv[k]; }).filter(function (o) { return o.proyecto === x; }).sort(function (a, b) { return a.nivel - b.nivel; }) }; });
   M.detalle = col.slice().sort(function (a, b) { return (b.fecha_reserva || "").localeCompare(a.fecha_reserva || ""); });
   M.alertas = D.alertas.filter(function (d) { return p === "Todos" || d.proyecto === p; });
   return M;
+}
+
+/* ---------- textos que comparten la pantalla y el PDF ---------- */
+function textos(M, b, fm) {
+  var r = M.r, h = M.hoy, R = M.R;
+  var frase = R
+    ? M.periodoTxt + " se reservaron o vendieron " + b(fInt(r.colocadas)) + " de " + b(fInt(r.unidades)) + " unidades (" + b(fPct(r.pct)) + "), por " + b(fm(r.monto)) + ". A la fecha quedan " + b(fInt(h.disponibles)) + " disponibles, con valor de lista de " + b(fm(h.valor_disponible)) + "."
+    : b(fInt(r.colocadas)) + " de " + b(fInt(r.unidades)) + " unidades están reservadas o vendidas (" + b(fPct(r.pct)) + "), por " + b(fm(r.monto)) + ". Quedan " + b(fInt(r.disponibles)) + " disponibles, con valor de lista de " + b(fm(r.valor_disponible)) + ".";
+  var ks = [
+    { k: "col", lab: "Unidades colocadas", num: fInt(r.colocadas), nota: fInt(r.vendidas) + " vendidas y " + fInt(r.reservadas) + " reservadas, " + (R ? "en el periodo" : "a la fecha") },
+    { k: "monto", lab: "Monto colocado", num: fMoney(r.monto), nota: "Precio negociado si está registrado; si no, precio de lista con impuestos" },
+    { k: "abs", lab: R ? "Absorción del periodo" : "Absorción", num: fPct(r.pct), nota: R ? "Unidades colocadas en el periodo sobre el total del proyecto" : "Unidades reservadas o vendidas sobre el total del proyecto" },
+    R ? { k: "prom", lab: "Promedio mensual", num: (r.colocadas / M.nMeses).toFixed(1), nota: "Unidades colocadas por mes en " + (M.nMeses === 1 ? "el mes" : "los " + M.nMeses + " meses") + " del periodo" }
+      : { k: "mes", lab: "Reservas en " + mesTxt(r.mes_ant), num: fInt(r.res_ant), delta: r.res_delta, nota: " contra " + mesTxt(r.mes_prev) + ". Van " + r.res_mes + " en " + mesTxt(r.mes_act) },
+    { k: "neg", lab: "Negociado contra lista", num: sgn(r.dif_neg) + Math.abs(r.dif_neg).toFixed(1) + "%", nota: "Promedio en las " + r.n_neg + " unidades con precio negociado registrado" },
+    { k: "total", lab: "Venta total del proyecto", num: fMoney(h.monto + h.valor_disponible), nota: "Colocado a la fecha más disponible a precio de lista" }
+  ];
+  return { frase: frase, ks: ks };
 }
 
 /* ---------- pantalla ---------- */
@@ -281,15 +326,17 @@ function pintar() {
   var sv = $("fVentana");
   M.anios.forEach(function (a) { if (!sv.querySelector('option[value="y:' + a + '"]')) { var o = document.createElement("option"); o.value = "y:" + a; o.textContent = "Año " + a; sv.insertBefore(o, sv.querySelector('option[value="todo"]')); } });
   sv.value = S.ventana;
-  $("take").innerHTML = "<b>" + fInt(r.colocadas) + "</b> de <b>" + fInt(r.unidades) + "</b> unidades están reservadas o vendidas (<b>" + fPct(r.pct) + "</b>), por <b>" + fMoney(r.monto) + "</b>. Quedan <b>" + fInt(r.disponibles) + "</b> disponibles, con valor de lista de <b>" + fMoney(r.valor_disponible) + "</b>.";
-  var card = function (lab, num, note) { return '<div class="card"><div class="lab">' + lab + '</div><div class="num">' + num + '</div><div class="note">' + note + "</div></div>"; };
-  $("cards").innerHTML =
-    card("Unidades colocadas", fInt(r.colocadas), fInt(r.vendidas) + " vendidas y " + fInt(r.reservadas) + " reservadas, a la fecha") +
-    card("Monto colocado", fMoney(r.monto), "Precio negociado si está registrado; si no, precio de lista con impuestos") +
-    card("Absorción", fPct(r.pct), "Unidades reservadas o vendidas sobre el total del proyecto") +
-    card("Reservas en " + mesTxt(r.mes_ant), fInt(r.res_ant), '<span class="' + (r.res_delta > 0 ? "up" : r.res_delta < 0 ? "down" : "") + '">' + sgn(r.res_delta) + Math.abs(r.res_delta) + "</span> contra " + mesTxt(r.mes_prev) + ". Van " + r.res_mes + " en " + mesTxt(r.mes_act)) +
-    card("Negociado contra lista", sgn(r.dif_neg) + Math.abs(r.dif_neg).toFixed(1) + "%", "Promedio en las " + r.n_neg + " unidades con precio negociado registrado") +
-    card("Venta total del proyecto", fMoney(r.monto + r.valor_disponible), "Colocado más disponible a precio de lista");
+  var X = textos(M, function (v) { return "<b>" + v + "</b>"; }, fMoney);
+  $("take").innerHTML = X.frase;
+  $("cards").innerHTML = X.ks.map(function (k) {
+    var d = k.delta == null ? "" : '<span class="' + (k.delta > 0 ? "up" : k.delta < 0 ? "down" : "") + '">' + sgn(k.delta) + Math.abs(k.delta) + "</span>";
+    return '<div class="card"><div class="lab">' + k.lab + '</div><div class="num">' + k.num + '</div><div class="note">' + d + k.nota + "</div></div>";
+  }).join("");
+  var av = $("avisoPeriodo"); av.hidden = !M.R;
+  av.textContent = M.R ? "Periodo: " + M.periodoTxt.toLowerCase() + ". Las cifras de venta cuentan solo las unidades con fecha de reserva en ese periodo; el inventario disponible y el estado del inventario son los de hoy." : "";
+  $("aLaFecha").setAttribute("aria-pressed", M.R ? "false" : "true");
+  ["fDesde", "fHasta"].forEach(function (id) { $(id).min = M.primera; $(id).max = M.hoyISO; });
+  $("fVentana").parentNode.hidden = !!M.R;
   $("estado").innerHTML = M.porProy.map(function (x) {
     var seg = function (k, c) { return x[k] ? '<div style="flex:' + x[k] + " 1 0;background:" + c + '"></div>' : ""; };
     return '<div class="srow"><div class="sname">' + esc(x.proyecto) + '</div><div class="sval">' + fPct(x[K.pct]) + '</div><div class="strack">' + seg(K.v, "var(--azul)") + seg(K.r, "var(--azul2)") + seg(K.d, "var(--gris)") +
@@ -391,7 +438,7 @@ function generarPDF() {
       var lv = L[0], hv = 46; doc.addImage(lv.data, "PNG", mx, 30, hv * lv.w / lv.h, hv);
       var tx = mx + hv * lv.w / lv.h + 14;
       T("Reporte de ventas", tx, 46, { b: 1, s: 17, c: AZ });
-      T(S.proyecto === "Todos" ? "Vadara, Mangla y Valena" : document.querySelector('#fProyecto option[value="' + S.proyecto + '"]').textContent, tx, 60, { s: 10 });
+      T((S.proyecto === "Todos" ? "Vadara, Mangla y Valena" : document.querySelector('#fProyecto option[value="' + S.proyecto + '"]').textContent) + "  ·  " + M.periodoTxt, tx, 60, { s: 10 });
       T("Datos al " + M.t.fecha + ", " + M.t.hora + " (hora de Guatemala)", tx, 72, { s: 8, c: SU });
       var px = PW - mx;
       L.slice(1).reverse().forEach(function (im) { var h = 24, w = Math.min(84, h * im.w / im.h); h = w * im.h / im.w; px -= w; doc.addImage(im.data, "PNG", px, 30 + (30 - h) / 2, w, h); px -= 12; });
@@ -401,17 +448,17 @@ function generarPDF() {
     var cabe = function (alto) { if (y + alto > PH - 44) { doc.addPage(); cabecera(); } };
 
     cabecera();
-    var res = fInt(r.colocadas) + " de " + fInt(r.unidades) + " unidades están reservadas o vendidas (" + fPct(r.pct) + "), por " + fFull(r.monto) + ". Quedan " + fInt(r.disponibles) + " disponibles, con valor de lista de " + fFull(r.valor_disponible) + ".";
+    var X = textos(M, function (v) { return v; }, fFull);
+    var res = X.frase;
     T(res, mx, y, { s: 10, w: CW }); y += 13 * doc.splitTextToSize(res, CW).length + 8;
-    // indicadores
-    var ks = [["Unidades colocadas", fInt(r.colocadas), r.vendidas + " vendidas, " + r.reservadas + " reservadas"], ["Monto colocado", fMoney(r.monto), "Negociado o, si no hay, lista"], ["Absorción", fPct(r.pct), "Sobre unidades totales"],
-      ["Reservas en " + mesTxt(r.mes_ant), fInt(r.res_ant), sgn(r.res_delta) + Math.abs(r.res_delta) + " contra " + mesTxt(r.mes_prev) + "; van " + r.res_mes + " en " + mesTxt(r.mes_act)], ["Venta total del proyecto", fMoney(r.monto + r.valor_disponible), "Colocado más disponible a precio de lista"]];
+    // indicadores (sin Negociado contra lista)
+    var ks = X.ks.filter(function (k) { return k.k !== "neg"; }).map(function (k) { return [k.lab, k.num, (k.delta == null ? "" : sgn(k.delta) + Math.abs(k.delta)) + k.nota]; });
     var kw = (CW - 4 * 8) / 5;
-    ks.forEach(function (k, i) { var x = mx + i * (kw + 8); doc.setDrawColor.apply(doc, LN); doc.setFillColor(255, 255, 255); doc.roundedRect(x, y, kw, 62, 4, 4, "S"); T(k[0], x + 7, y + 13, { s: 7.5, c: SU, w: kw - 12 }); T(k[1], x + 7, y + 36, { b: 1, s: 15, c: AZ }); T(k[2], x + 7, y + 48, { s: 6.5, c: SU, w: kw - 12 }); });
-    y += 62 + 22;
+    ks.forEach(function (k, i) { var x = mx + i * (kw + 8); doc.setDrawColor.apply(doc, LN); doc.setFillColor(255, 255, 255); doc.roundedRect(x, y, kw, 70, 4, 4, "S"); T(k[0], x + 7, y + 13, { s: 7.5, c: SU, w: kw - 12 }); T(k[1], x + 7, y + 36, { b: 1, s: 15, c: AZ }); T(k[2], x + 7, y + 48, { s: 6.5, c: SU, w: kw - 12 }); });
+    y += 70 + 18;
     // estado del inventario
     var nombreMed = { unidades: "por unidades", m2: "por m² totales", m2ib: "por m² interior + balcón", monto: "por monto" }[S.medida];
-    titulo("Estado del inventario, " + nombreMed, "El porcentaje es la absorción en esa medida" + (S.medida === "monto" ? "; lo disponible va a precio de lista." : "."));
+    titulo("Estado del inventario a la fecha, " + nombreMed, "El porcentaje es la absorción en esa medida" + (S.medida === "monto" ? "; lo disponible va a precio de lista." : "."));
     var lx = mx; [["Vendido", AZ], ["Reservado", AZ2], ["Disponible", GR]].forEach(function (l) { doc.setFillColor.apply(doc, l[1]); doc.rect(lx, y - 6, 7, 7, "F"); T(l[0], lx + 10, y, { s: 7.5, c: SU }); lx += 62; }); y += 12;
     M.porProy.forEach(function (x) {
       T(x.proyecto, mx, y, { b: 1, s: 9 }); T(fPct(x[K.pct]), PW - mx, y, { b: 1, s: 9, a: "right" }); y += 5;
@@ -456,12 +503,12 @@ function generarPDF() {
       });
       y = y0 + 36;
     };
-    barrasMes("Reservas por mes", "Unidades hoy reservadas o vendidas, según su fecha de reserva. Las reservas que se cayeron no aparecen.", "n", function (v) { return v; }, function (v) { return v; }, 100);
+    barrasMes("Reservas por mes", "Unidades hoy reservadas o vendidas, según su fecha de reserva" + (M.R ? ", dentro del periodo" : "") + ". Las reservas que se cayeron no aparecen.", "n", function (v) { return v; }, function (v) { return v; }, 100);
     barrasMes("Venta mensual", "Monto de esas mismas unidades por mes de reserva: precio negociado si está registrado; si no, precio de lista con impuestos.", "monto", fMoney, fMoney, 90);
-    lineaAcum("Venta acumulada", "Suma de la venta mensual desde la primera reserva.", "monto", fMoney, 90);
+    lineaAcum("Venta acumulada", M.R ? "Suma de la venta mensual desde el inicio del periodo." : "Suma de la venta mensual desde la primera reserva.", "monto", fMoney, 90);
     // absorción por número de habitaciones
     cabe(50 + M.habs.length * 17);
-    titulo("Absorción por número de habitaciones", "Unidades reservadas o vendidas sobre el total de cada tipo.");
+    titulo("Absorción por número de habitaciones", "Unidades reservadas o vendidas" + (M.R ? " en el periodo" : "") + " sobre el total de cada tipo.");
     var lx2 = mx; [["Colocado", AZ], ["Disponible", GR]].forEach(function (l) { doc.setFillColor.apply(doc, l[1]); doc.rect(lx2, y - 6, 7, 7, "F"); T(l[0], lx2 + 10, y, { s: 7.5, c: SU }); lx2 += 62; }); y += 12;
     M.habs.forEach(function (o) {
       var bx = mx + 150, bwT = CW - 150 - 120;
@@ -475,7 +522,7 @@ function generarPDF() {
     // absorción por nivel: una gráfica por proyecto
     var gw = M.niveles.length > 1 ? (CW - 16 * (M.niveles.length - 1)) / M.niveles.length : CW, gh = 95;
     cabe(gh + 80);
-    titulo("Absorción por nivel", "Porcentaje de unidades reservadas o vendidas en cada nivel del edificio.");
+    titulo("Absorción por nivel", "Porcentaje de unidades reservadas o vendidas" + (M.R ? " en el periodo" : "") + " en cada nivel del edificio.");
     var yb = y + 14 + gh;
     M.niveles.forEach(function (g, gi) {
       var gx = mx + gi * (gw + 16), x0 = gx + 24, cw = gw - 24, n = Math.max(1, g.filas.length), band = cw / n, bw = Math.min(26, band * 0.72);
@@ -493,7 +540,7 @@ function generarPDF() {
     y = yb + 30;
     pie();
     var f = S.datos.sincronizado.slice(0, 10);
-    doc.save("Reporte de ventas " + (S.proyecto === "Todos" ? "Vertice" : S.proyecto) + " " + f + ".pdf");
+    doc.save("Reporte de ventas " + (S.proyecto === "Todos" ? "Vertice" : S.proyecto) + " " + (M.R ? M.R.d + " a " + M.R.h : f) + ".pdf");
   }).catch(function (e) { alert("No se pudo generar el PDF: " + (e && e.message || e)); })
     .then(function () { btn.disabled = false; btn.textContent = "Generar reporte PDF"; });
 }
@@ -535,6 +582,9 @@ $("fClave").addEventListener("submit", function (ev) { ev.preventDefault(); var 
 $("fProyecto").addEventListener("change", function () { S.proyecto = this.value; pintar(); });
 $("fMedida").addEventListener("change", function () { S.medida = this.value; pintar(); });
 $("fVentana").addEventListener("change", function () { S.ventana = this.value; pintar(); });
+$("fDesde").addEventListener("change", function () { S.desde = this.value; pintar(); });
+$("fHasta").addEventListener("change", function () { S.hasta = this.value; pintar(); });
+$("aLaFecha").addEventListener("click", function () { S.desde = S.hasta = ""; $("fDesde").value = $("fHasta").value = ""; pintar(); });
 $("pdf").addEventListener("click", generarPDF);
 $("salir").addEventListener("click", function () { try { localStorage.removeItem("rep_clave"); } catch (e) {} location.reload(); });
 window.addEventListener("resize", function () { if (S.datos) pintarGraficas(modelo()); });
