@@ -360,10 +360,10 @@ function generarPDF() {
     // gráficas de barras por mes (unidades o monto), apiladas por proyecto
     var paso1 = function (x) { var p = Math.pow(10, Math.floor(Math.log10(x))), m = x / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; };
     var leyendaProy = function () { if (M.proys.length > 1) { var lx = mx; M.proys.forEach(function (p) { doc.setFillColor.apply(doc, rgb(COLOR[p])); doc.rect(lx, y - 6, 7, 7, "F"); T(p, lx + 10, y, { s: 7.5, c: SU }); lx += 58; }); y += 10; } };
-    var barrasMes = function (tit, nota, campo, fEje, fTot) {
-      cabe(205);
+    var barrasMes = function (tit, nota, campo, fEje, fTot, ch) {
+      ch = ch || 120; cabe(ch + 85);
       titulo(tit, nota); leyendaProy();
-      var D = M.meses, ch = 120, x0 = mx + 30, cw = CW - 30, maxV = Math.max.apply(null, D.map(function (d) { return d[campo]; }).concat([1]));
+      var D = M.meses, x0 = mx + 30, cw = CW - 30, maxV = Math.max.apply(null, D.map(function (d) { return d[campo]; }).concat([1]));
       var paso = campo === "n" ? (maxV <= 4 ? 1 : maxV <= 8 ? 2 : Math.ceil(maxV / 4 / 5) * 5) : paso1(maxV / 4), top = Math.ceil(maxV / paso) * paso, y0 = y + 12 + ch;
       for (var v = 0; v <= top + paso / 2; v += paso) { var gy = y0 - ch * v / top; doc.setDrawColor(232, 236, 240); doc.setLineWidth(0.5); doc.line(x0, gy, x0 + cw, gy); T(fEje(v), x0 - 4, gy + 2.5, { s: 7, c: SU, a: "right" }); }
       var band = cw / Math.max(1, D.length), bw = Math.min(34, band * 0.7);
@@ -376,8 +376,26 @@ function generarPDF() {
       });
       y = y0 + 36;
     };
-    barrasMes("Reservas por mes", "Unidades hoy reservadas o vendidas, según su fecha de reserva. Las reservas que se cayeron no aparecen.", "n", function (v) { return v; }, function (v) { return v; });
-    barrasMes("Venta mensual", "Monto de esas mismas unidades por mes de reserva: precio negociado si está registrado; si no, precio de lista con impuestos.", "monto", fMoney, fMoney);
+    var lineaAcum = function (tit, nota, campo, fEje, ch) {
+      cabe(ch + 75);
+      titulo(tit, nota);
+      var D = M.meses, x0 = mx + 30, cw = CW - 30, suma = 0, ac = D.map(function (d) { suma += d[campo]; return suma; });
+      var paso = paso1(Math.max(suma, 1) / 4), top = Math.ceil(Math.max(suma, 1) / paso) * paso, y0 = y + 12 + ch, band = cw / Math.max(1, D.length);
+      for (var v = 0; v <= top + paso / 2; v += paso) { var gy = y0 - ch * v / top; doc.setDrawColor(232, 236, 240); doc.setLineWidth(0.5); doc.line(x0, gy, x0 + cw, gy); T(fEje(v), x0 - 4, gy + 2.5, { s: 7, c: SU, a: "right" }); }
+      var px = function (i) { return x0 + band * i + band / 2; }, py = function (i) { return y0 - ch * ac[i] / top; };
+      doc.setDrawColor.apply(doc, AZ); doc.setLineWidth(1.6); doc.setFillColor.apply(doc, AZ);
+      ac.forEach(function (v, i) { if (i) doc.line(px(i - 1), py(i - 1), px(i), py(i)); });
+      ac.forEach(function (v, i) {
+        doc.circle(px(i), py(i), 2.2, "F");
+        if (v) T(fEje(v), px(i), py(i) - 6, { s: 7, a: "center", b: i === ac.length - 1 });
+        T(MESES[+D[i].mes.slice(5, 7) - 1], px(i), y0 + 10, { s: 7.5, c: SU, a: "center" });
+        if (i === 0 || D[i].mes.slice(5, 7) === "01") T(D[i].mes.slice(0, 4), px(i), y0 + 19, { s: 7, c: SU, a: "center" });
+      });
+      y = y0 + 36;
+    };
+    barrasMes("Reservas por mes", "Unidades hoy reservadas o vendidas, según su fecha de reserva. Las reservas que se cayeron no aparecen.", "n", function (v) { return v; }, function (v) { return v; }, 100);
+    barrasMes("Venta mensual", "Monto de esas mismas unidades por mes de reserva: precio negociado si está registrado; si no, precio de lista con impuestos.", "monto", fMoney, fMoney, 90);
+    lineaAcum("Venta acumulada", "Suma de la venta mensual desde la primera reserva.", "monto", fMoney, 90);
     // absorción por número de habitaciones
     cabe(50 + M.habs.length * 17);
     titulo("Absorción por número de habitaciones", "Unidades reservadas o vendidas sobre el total de cada tipo.");
