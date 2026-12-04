@@ -238,6 +238,9 @@ function modelo() {
   enP.forEach(function (d) { var k = d.proyecto + "|" + d.hab, o = h[k] = h[k] || { proyecto: d.proyecto, hab: d.hab, unidades: 0, colocadas: 0, disponibles: 0, s: 0 }; o.unidades++; if (d.estado === "Disponible") { o.disponibles++; o.s += d.precio_lista; } else if (d.estado !== "Bloqueado") o.colocadas++; });
   M.habs = Object.keys(h).map(function (k) { var o = h[k]; o.pct = Math.round(1000 * o.colocadas / o.unidades) / 10; o.prom = o.disponibles ? o.s / o.disponibles : null; return o; })
     .sort(function (a, b) { return PROY.indexOf(a.proyecto) - PROY.indexOf(b.proyecto) || a.hab - b.hab; });
+  var nv = {};
+  enP.forEach(function (d) { var k = d.proyecto + "|" + d.nivel, o = nv[k] = nv[k] || { proyecto: d.proyecto, nivel: d.nivel, unidades: 0, colocadas: 0 }; o.unidades++; if (d.estado === "Reservado" || d.estado === "Vendido") o.colocadas++; });
+  M.niveles = M.proys.map(function (x) { return { proyecto: x, filas: Object.keys(nv).map(function (k) { return nv[k]; }).filter(function (o) { return o.proyecto === x; }).sort(function (a, b) { return a.nivel - b.nivel; }) }; });
   M.detalle = col.slice().sort(function (a, b) { return (b.fecha_reserva || "").localeCompare(a.fecha_reserva || ""); });
   M.alertas = D.alertas.filter(function (d) { return p === "Todos" || d.proyecto === p; });
   return M;
@@ -339,7 +342,7 @@ function generarPDF() {
     T(res, mx, y, { s: 10, w: CW }); y += 13 * doc.splitTextToSize(res, CW).length + 8;
     // indicadores
     var ks = [["Unidades colocadas", fInt(r.colocadas), r.vendidas + " vendidas, " + r.reservadas + " reservadas"], ["Monto colocado", fMoney(r.monto), "Negociado o, si no hay, lista"], ["Absorción", fPct(r.pct), "Sobre unidades totales"],
-      ["Reservas en " + mesTxt(r.mes_ant), fInt(r.res_ant), sgn(r.res_delta) + Math.abs(r.res_delta) + " contra " + mesTxt(r.mes_prev) + "; van " + r.res_mes + " en " + mesTxt(r.mes_act)], ["Negociado contra lista", sgn(r.dif_neg) + Math.abs(r.dif_neg).toFixed(1) + "%", "En " + r.n_neg + " unidades con precio negociado"]];
+      ["Reservas en " + mesTxt(r.mes_ant), fInt(r.res_ant), sgn(r.res_delta) + Math.abs(r.res_delta) + " contra " + mesTxt(r.mes_prev) + "; van " + r.res_mes + " en " + mesTxt(r.mes_act)], ["Venta total del proyecto", fMoney(r.monto + r.valor_disponible), "Colocado más disponible a precio de lista"]];
     var kw = (CW - 4 * 8) / 5;
     ks.forEach(function (k, i) { var x = mx + i * (kw + 8); doc.setDrawColor.apply(doc, LN); doc.setFillColor(255, 255, 255); doc.roundedRect(x, y, kw, 62, 4, 4, "S"); T(k[0], x + 7, y + 13, { s: 7.5, c: SU, w: kw - 12 }); T(k[1], x + 7, y + 36, { b: 1, s: 15, c: AZ }); T(k[2], x + 7, y + 48, { s: 6.5, c: SU, w: kw - 12 }); });
     y += 62 + 22;
@@ -354,45 +357,59 @@ function generarPDF() {
       y += 19; T("Vendido " + K.f(x[K.v]) + "  ·  Reservado " + K.f(x[K.r]) + "  ·  Disponible " + K.f(x[K.d]), mx, y, { s: 7.5, c: SU }); y += 16;
     });
     y += 8;
-    // reservas por mes
-    cabe(200);
-    titulo("Reservas por mes", "Unidades hoy reservadas o vendidas, según su fecha de reserva. Las reservas que se cayeron no aparecen.");
-    if (M.proys.length > 1) { lx = mx; M.proys.forEach(function (p) { doc.setFillColor.apply(doc, rgb(COLOR[p])); doc.rect(lx, y - 6, 7, 7, "F"); T(p, lx + 10, y, { s: 7.5, c: SU }); lx += 58; }); y += 10; }
-    var D = M.meses, ch = 120, x0 = mx + 18, cw = CW - 18, maxN = Math.max.apply(null, D.map(function (d) { return d.n; }).concat([1])), paso = maxN <= 4 ? 1 : maxN <= 8 ? 2 : Math.ceil(maxN / 4 / 5) * 5, top = Math.ceil(maxN / paso) * paso, y0 = y + 12 + ch;
-    for (var v = 0; v <= top; v += paso) { var gy = y0 - ch * v / top; doc.setDrawColor(232, 236, 240); doc.setLineWidth(0.5); doc.line(x0, gy, x0 + cw, gy); T(v, x0 - 4, gy + 2.5, { s: 7, c: SU, a: "right" }); }
-    var band = cw / Math.max(1, D.length), bw = Math.min(34, band * 0.7);
-    D.forEach(function (d, i) {
-      var bx = x0 + band * i + (band - bw) / 2, acc = 0;
-      d.parts.forEach(function (p) { if (!p.n) return; var h = ch * p.n / top; doc.setFillColor.apply(doc, rgb(COLOR[p.p])); doc.rect(bx, y0 - ch * acc / top - h, bw, Math.max(0.5, h - 0.6), "F"); acc += p.n; });
-      if (d.n) T(d.n, bx + bw / 2, y0 - ch * d.n / top - 3, { s: 7.5, a: "center" });
-      T(MESES[+d.mes.slice(5, 7) - 1], bx + bw / 2, y0 + 10, { s: 7.5, c: SU, a: "center" });
-      if (i === 0 || d.mes.slice(5, 7) === "01") T(d.mes.slice(0, 4), bx + bw / 2, y0 + 19, { s: 7, c: SU, a: "center" });
-    });
-    y = y0 + 34;
-    // tabla genérica
-    var tabla = function (cols, filas) {
-      var fila = function (celdas, o) { var x = mx; cols.forEach(function (c, i) { var cel = celdas[i], txt = cel && cel.t != null ? cel.t : cel, col = cel && cel.c; T(txt == null ? "" : txt, c.a === "right" ? x + c.w - 4 : x + 3, y, { s: 8, b: o && o.b, c: col || (o && o.c) || TX, a: c.a }); x += c.w; }); doc.setDrawColor.apply(doc, LN); doc.setLineWidth(0.5); doc.line(mx, y + 4, mx + CW, y + 4); y += 14; };
-      var enc = function () { fila(cols.map(function (c) { return c.h; }), { b: 1, c: SU }); };
-      enc(); filas.forEach(function (f) { if (y > PH - 56) { doc.addPage(); cabecera(); enc(); } fila(f); });
-      y += 12;
+    // gráficas de barras por mes (unidades o monto), apiladas por proyecto
+    var paso1 = function (x) { var p = Math.pow(10, Math.floor(Math.log10(x))), m = x / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; };
+    var leyendaProy = function () { if (M.proys.length > 1) { var lx = mx; M.proys.forEach(function (p) { doc.setFillColor.apply(doc, rgb(COLOR[p])); doc.rect(lx, y - 6, 7, 7, "F"); T(p, lx + 10, y, { s: 7.5, c: SU }); lx += 58; }); y += 10; } };
+    var barrasMes = function (tit, nota, campo, fEje, fTot) {
+      cabe(205);
+      titulo(tit, nota); leyendaProy();
+      var D = M.meses, ch = 120, x0 = mx + 30, cw = CW - 30, maxV = Math.max.apply(null, D.map(function (d) { return d[campo]; }).concat([1]));
+      var paso = campo === "n" ? (maxV <= 4 ? 1 : maxV <= 8 ? 2 : Math.ceil(maxV / 4 / 5) * 5) : paso1(maxV / 4), top = Math.ceil(maxV / paso) * paso, y0 = y + 12 + ch;
+      for (var v = 0; v <= top + paso / 2; v += paso) { var gy = y0 - ch * v / top; doc.setDrawColor(232, 236, 240); doc.setLineWidth(0.5); doc.line(x0, gy, x0 + cw, gy); T(fEje(v), x0 - 4, gy + 2.5, { s: 7, c: SU, a: "right" }); }
+      var band = cw / Math.max(1, D.length), bw = Math.min(34, band * 0.7);
+      D.forEach(function (d, i) {
+        var bx = x0 + band * i + (band - bw) / 2, acc = 0;
+        d.parts.forEach(function (p) { var val = p[campo]; if (!val) return; var h = ch * val / top; doc.setFillColor.apply(doc, rgb(COLOR[p.p])); doc.rect(bx, y0 - ch * acc / top - h, bw, Math.max(0.5, h - 0.6), "F"); acc += val; });
+        if (d[campo]) T(fTot(d[campo]), bx + bw / 2, y0 - ch * d[campo] / top - 3, { s: 7, a: "center" });
+        T(MESES[+d.mes.slice(5, 7) - 1], bx + bw / 2, y0 + 10, { s: 7.5, c: SU, a: "center" });
+        if (i === 0 || d.mes.slice(5, 7) === "01") T(d.mes.slice(0, 4), bx + bw / 2, y0 + 19, { s: 7, c: SU, a: "center" });
+      });
+      y = y0 + 36;
     };
-    // asesores
-    cabe(60 + Math.min(M.asesores.length, 6) * 13);
-    titulo("Unidades colocadas por asesor", "Reservadas más vendidas a la fecha, con su monto.");
-    var maxA = Math.max.apply(null, M.asesores.map(function (a) { return a.unidades; }).concat([1]));
-    M.asesores.forEach(function (a) { if (y > PH - 56) { doc.addPage(); cabecera(); } T(a.asesor, mx, y, { s: 8 }); doc.setFillColor.apply(doc, AZ); doc.rect(mx + 110, y - 6.5, Math.max(1.5, (CW - 250) * a.unidades / maxA), 7.5, "F"); T(a.unidades + "  ·  " + fFull(a.monto), PW - mx, y, { s: 8, a: "right" }); y += 13; });
+    barrasMes("Reservas por mes", "Unidades hoy reservadas o vendidas, según su fecha de reserva. Las reservas que se cayeron no aparecen.", "n", function (v) { return v; }, function (v) { return v; });
+    barrasMes("Venta mensual", "Monto de esas mismas unidades por mes de reserva: precio negociado si está registrado; si no, precio de lista con impuestos.", "monto", fMoney, fMoney);
+    // absorción por número de habitaciones
+    cabe(50 + M.habs.length * 17);
+    titulo("Absorción por número de habitaciones", "Unidades reservadas o vendidas sobre el total de cada tipo.");
+    var lx2 = mx; [["Colocado", AZ], ["Disponible", GR]].forEach(function (l) { doc.setFillColor.apply(doc, l[1]); doc.rect(lx2, y - 6, 7, 7, "F"); T(l[0], lx2 + 10, y, { s: 7.5, c: SU }); lx2 += 62; }); y += 12;
+    M.habs.forEach(function (o) {
+      var bx = mx + 150, bwT = CW - 150 - 120;
+      T(o.proyecto + " · " + o.hab + (o.hab === 1 ? " habitación" : " habitaciones"), mx, y, { s: 8 });
+      doc.setFillColor.apply(doc, GR); doc.rect(bx, y - 7, bwT, 8.5, "F");
+      if (o.colocadas) { doc.setFillColor.apply(doc, AZ); doc.rect(bx, y - 7, bwT * o.colocadas / o.unidades, 8.5, "F"); }
+      T(fPct(o.pct), bx + bwT + 8, y, { b: 1, s: 8 }); T(o.colocadas + " de " + o.unidades, PW - mx, y, { s: 8, c: SU, a: "right" });
+      y += 17;
+    });
     y += 12;
-    // matriz
-    cabe(60 + Math.min(M.matriz.length, 5) * 14);
-    titulo("Reservas por asesor y mes", M.ventanaTxt + ". En verde, los meses en que el asesor alcanzó la meta de " + META + " reservas.");
-    var wm = (CW - 130 - 50) / Math.max(1, M.meses6.length);
-    tabla([{ h: "Asesor", w: 130 }].concat(M.meses6.map(function (x) { return { h: M.meses6.length > 6 ? M.mesCorto(x) : mesTxt(x), w: wm, a: "right" }; })).concat([{ h: "Total", w: 50, a: "right" }]),
-      M.matriz.map(function (a) { return [a.asesor].concat(a.fila.map(function (n) { return { t: n || "·", c: n >= META ? [29, 122, 70] : n ? TX : SU }; })).concat([a.total]); }));
-    // habitaciones
-    cabe(60 + M.habs.length * 14);
-    titulo("Absorción por número de habitaciones", "El precio promedio es el de lista de las unidades disponibles.");
-    tabla([{ h: "Proyecto", w: 90 }, { h: "Habitaciones", w: 75 }, { h: "Unidades", w: 60, a: "right" }, { h: "Colocadas", w: 62, a: "right" }, { h: "Disponibles", w: 66, a: "right" }, { h: "Absorción", w: 60, a: "right" }, { h: "Precio prom. disponible", w: CW - 413, a: "right" }],
-      M.habs.map(function (o) { return [o.proyecto, o.hab, o.unidades, o.colocadas, o.disponibles, fPct(o.pct), o.prom ? fFull(o.prom) : "—"]; }));
+    // absorción por nivel: una gráfica por proyecto
+    var gw = M.niveles.length > 1 ? (CW - 16 * (M.niveles.length - 1)) / M.niveles.length : CW, gh = 95;
+    cabe(gh + 80);
+    titulo("Absorción por nivel", "Porcentaje de unidades reservadas o vendidas en cada nivel del edificio.");
+    var yb = y + 14 + gh;
+    M.niveles.forEach(function (g, gi) {
+      var gx = mx + gi * (gw + 16), x0 = gx + 24, cw = gw - 24, n = Math.max(1, g.filas.length), band = cw / n, bw = Math.min(26, band * 0.72);
+      T(g.proyecto, gx, y, { b: 1, s: 8.5 });
+      [0, 50, 100].forEach(function (v) { var gy = yb - gh * v / 100; doc.setDrawColor(232, 236, 240); doc.setLineWidth(0.5); doc.line(x0, gy, x0 + cw, gy); T(v + "%", x0 - 3, gy + 2.5, { s: 6.5, c: SU, a: "right" }); });
+      var cada = band < 11 ? 2 : 1;
+      g.filas.forEach(function (o, i) {
+        var bx = x0 + band * i + (band - bw) / 2, pct = o.unidades ? o.colocadas / o.unidades : 0;
+        if (pct > 0) { doc.setFillColor.apply(doc, AZ); doc.rect(bx, yb - gh * pct, bw, gh * pct, "F"); }
+        if (band >= 20) T(Math.round(pct * 100) + "%", bx + bw / 2, yb - gh * pct - 3, { s: 6.5, a: "center" });
+        if (i % cada === 0) T(o.nivel, bx + bw / 2, yb + 9, { s: 6.5, c: SU, a: "center" });
+      });
+      T("Nivel", x0 + cw / 2, yb + 19, { s: 6.5, c: SU, a: "center" });
+    });
+    y = yb + 30;
     pie();
     var f = S.datos.sincronizado.slice(0, 10);
     doc.save("Reporte de ventas " + (S.proyecto === "Todos" ? "Vertice" : S.proyecto) + " " + f + ".pdf");
