@@ -454,8 +454,8 @@ function generarPDF() {
     // indicadores (sin Negociado contra lista)
     var ks = X.ks.filter(function (k) { return k.k !== "neg"; }).map(function (k) { return [k.lab, k.num, (k.delta == null ? "" : sgn(k.delta) + Math.abs(k.delta)) + k.nota]; });
     var kw = (CW - 4 * 8) / 5;
-    ks.forEach(function (k, i) { var x = mx + i * (kw + 8); doc.setDrawColor.apply(doc, LN); doc.setFillColor(255, 255, 255); doc.roundedRect(x, y, kw, 70, 4, 4, "S"); T(k[0], x + 7, y + 13, { s: 7.5, c: SU, w: kw - 12 }); T(k[1], x + 7, y + 36, { b: 1, s: 15, c: AZ }); T(k[2], x + 7, y + 48, { s: 6.5, c: SU, w: kw - 12 }); });
-    y += 70 + 18;
+    ks.forEach(function (k, i) { var x = mx + i * (kw + 8); doc.setDrawColor.apply(doc, LN); doc.setFillColor(255, 255, 255); doc.roundedRect(x, y, kw, 66, 4, 4, "S"); T(k[0], x + 7, y + 13, { s: 7.5, c: SU, w: kw - 12 }); T(k[1], x + 7, y + 36, { b: 1, s: 15, c: AZ }); T(k[2], x + 7, y + 48, { s: 6.5, c: SU, w: kw - 12 }); });
+    y += 66 + 18;
     // estado del inventario
     var nombreMed = { unidades: "por unidades", m2: "por m² totales", m2ib: "por m² interior + balcón", monto: "por monto" }[S.medida];
     titulo("Estado del inventario a la fecha, " + nombreMed, "El porcentaje es la absorción en esa medida" + (S.medida === "monto" ? "; lo disponible va a precio de lista." : "."));
