@@ -157,11 +157,13 @@ def leer(cfg, wb, pestana=None, tablero="Tablero de Control"):
     def g(fila, letra):
         return fila[col(letra) - 1] if col(letra) <= len(fila) else None
 
-    unidades, calculadas, base_tipo, por_apto = [], [], {}, {}
+    unidades, calculadas, base_tipo, por_apto, raros = [], [], {}, {}, []
     for fila in ws.iter_rows(min_row=1, max_row=600, values_only=True):
         estado = g(fila, C["estado"])
         apto = g(fila, C["apto"])
         if not isinstance(estado, str) or estado.strip()[:3].lower() not in ESTADOS or apto is None:
+            if apto is not None and numero(g(fila, C["int"])) is not None and numero(g(fila, C["nivel"])) is not None:
+                raros.append(f"{apto} (estado: {estado!r})")
             continue
         estado = ESTADOS[estado.strip()[:3].lower()]
         apto = str(int(apto)) if isinstance(apto, float) and apto.is_integer() else str(apto).strip()
@@ -198,7 +200,7 @@ def leer(cfg, wb, pestana=None, tablero="Tablero de Control"):
     if len(ids) != len(set(ids)):
         raise Fallo("hay apartamentos repetidos")
     if len(unidades) != cfg["UNIDADES_ESPERADAS"]:
-        raise Fallo(f"esperaba {cfg['UNIDADES_ESPERADAS']} unidades y leí {len(unidades)}")
+        raise Fallo(f"esperaba {cfg['UNIDADES_ESPERADAS']} unidades y leí {len(unidades)}" + (" · filas con estado no reconocido: " + ", ".join(raros[:10]) if raros else ""))
     cuenta = collections.Counter(u["estado"] for u in unidades)
     if cuenta["Disponible"] == 0:
         raise Fallo("cero unidades disponibles")
