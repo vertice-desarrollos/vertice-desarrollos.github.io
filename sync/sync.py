@@ -200,7 +200,9 @@ def leer(cfg, wb, pestana=None, tablero="Tablero de Control"):
     if len(ids) != len(set(ids)):
         raise Fallo("hay apartamentos repetidos")
     if len(unidades) != cfg["UNIDADES_ESPERADAS"]:
-        raise Fallo(f"esperaba {cfg['UNIDADES_ESPERADAS']} unidades y leí {len(unidades)}" + (" · filas con estado no reconocido: " + ", ".join(raros[:10]) if raros else ""))
+        f = Fallo(f"esperaba {cfg['UNIDADES_ESPERADAS']} unidades y leí {len(unidades)}" + (" · filas con estado no reconocido: " + ", ".join(raros[:10]) if raros else ""))
+        f.leidos = [u["apto"] for u in unidades]
+        raise f
     cuenta = collections.Counter(u["estado"] for u in unidades)
     if cuenta["Disponible"] == 0:
         raise Fallo("cero unidades disponibles")
@@ -281,7 +283,16 @@ def main():
             print(f"OK {cfg['PROYECTO']}: {dict(cuenta)} · {estado}" + (f" · precio por fórmula: {', '.join(calculadas)}" if calculadas else ""))
         except Fallo as e:
             fallos += 1
-            print(f"::error::Cotizador {cfg['PROYECTO']} NO se sincronizó: {e}")
+            extra = ""
+            try:   # compara con el último inventario publicado para nombrar los apartamentos que cambiaron
+                env = json.load(open(os.path.join(RAIZ, "datos", nombre + ".enc.json"), encoding="utf-8"))
+                viejo = json.loads(AESGCM(llave(secretos[nombre]["clave"], cfg)).decrypt(base64.b64decode(env["iv"]), base64.b64decode(env["ct"]), None).decode("utf-8"))
+                antes = [u["apto"] for u in viejo["unidades"] if not u.get("especial")]
+                faltan = [a for a in antes if a not in e.leidos]; nuevos = [a for a in e.leidos if a not in antes]
+                extra = (" · ya no aparecen: " + ", ".join(faltan[:10]) if faltan else "") + (" · nuevos: " + ", ".join(nuevos[:10]) if nuevos else "")
+            except Exception:
+                pass
+            print(f"::error::Cotizador {cfg['PROYECTO']} NO se sincronizó: {e}{extra}")
         except Exception as e:
             fallos += 1
             print(f"::error::Cotizador {cfg['PROYECTO']} NO se sincronizó: {type(e).__name__}: {e}")
