@@ -102,7 +102,9 @@
     "hab": 3,
     "parq": 2,
     "bod": 1,
-    "bodA": 4
+    "bodA": 4,
+    "precioParqueo": 20000,
+    "precioParqueoExtra": 25000
    },
    "engancheMinimo": 0.15
   },
@@ -250,7 +252,9 @@
     "hab": 3,
     "parq": 2,
     "bod": 1,
-    "bodA": 3
+    "bodA": 3,
+    "precioParqueo": 20000,
+    "precioParqueoExtra": 25000
    },
    "engancheMinimo": 0.15
   },
@@ -492,7 +496,9 @@
     "hab": 3,
     "parq": 2,
     "bod": 1,
-    "bodA": 3
+    "bodA": 3,
+    "precioParqueo": 20000,
+    "precioParqueoExtra": 25000
    },
    "engancheMinimo": 0.15
   },
