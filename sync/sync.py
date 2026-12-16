@@ -117,8 +117,17 @@ def sincronizar_plantas(nombre, cfg, zip_bytes=None):
     return len(nuevas), cambios
 
 
-def precio_formula(P, m2, total, parq, bodA):
-    base = (m2 * total + parq * P["precioParqueo"] + bodA * P["precioBodegaM2"]) * (1 + P["honorarios"])
+def parqueos_nuevo(P, hab, parq):
+    """Precio nuevo de parqueos: los del mínimo (2 con 2+ habitaciones, 1 con 1) a un precio y los extra a otro."""
+    if "precioParqueoNuevo" not in P:
+        return None
+    minimo = 2 if hab >= 2 else 1
+    return min(parq, minimo) * P["precioParqueoNuevo"] + max(parq - minimo, 0) * P["precioParqueoExtra"]
+
+
+def precio_formula(P, m2, total, parq, bodA, parqueos=None):
+    parqueos = parq * P["precioParqueo"] if parqueos is None else parqueos
+    base = (m2 * total + parqueos + bodA * P["precioBodegaM2"]) * (1 + P["honorarios"])
     if P.get("aumentoAntesDeImpuestos"):
         base += P["aumentoDescuento"]
     iva = base * P["porcionIVA"] * P["iva"]
@@ -181,7 +190,13 @@ def leer(cfg, wb, pestana=None, tablero="Tablero de Control"):
         if m2 is None or m2 <= 0:
             raise Fallo(f"la fila del apartamento {apto} no trae precio por m2")
         precio, iva, timbre = numero(g(fila, C["precio"])), numero(g(fila, C["iva"])), numero(g(fila, C["timbre"]))
-        fi, ft, fp = precio_formula(P, m2, total, parq, bodA)
+        # Cada fila lleva el precio de parqueo vigente cuando se vendió: el nuevo en las disponibles, el anterior o el nuevo en las demás.
+        nuevo = parqueos_nuevo(P, hab, parq)
+        fi, ft, fp = precio_formula(P, m2, total, parq, bodA, nuevo if estado == "Disponible" else None)
+        if nuevo is not None and precio is not None and abs(precio - fp) > 1.0:
+            alt = precio_formula(P, m2, total, parq, bodA, None if estado == "Disponible" else nuevo)
+            if abs(precio - alt[2]) <= 1.0:
+                fi, ft, fp = alt
         if precio is None or iva is None or timbre is None:
             iva, timbre, precio = fi, ft, fp
             calculadas.append(apto)
@@ -221,7 +236,7 @@ def leer(cfg, wb, pestana=None, tablero="Tablero de Control"):
                 continue
             m2, vista = (ref["m2"], ref["vista"]) if esp.get("base_pos") else base_tipo[(esp["base"], nivel)]
             total = esp["int"] + esp["balc"]
-            iva, timbre, precio = precio_formula(P, m2, total, esp["parq"], esp["bodA"])
+            iva, timbre, precio = precio_formula(P, m2, total, esp["parq"], esp["bodA"], parqueos_nuevo(P, esp["hab"], esp["parq"]))
             unidades.append({"apto": "Nivel " + str(nivel), "nivel": nivel, "estado": "Disponible", "tipo": esp["tipo"], "vista": vista, "especial": True,
                              "int": esp["int"], "balc": esp["balc"], "terr": 0, "adic": 0, "total": round(total, 2), "bodA": esp["bodA"], "hab": esp["hab"],
                              "parq": esp["parq"], "bod": esp["bod"], "parqA": esp["parq"] * P["areaParqueo"], "iva": round(iva, 2), "timbre": round(timbre, 2),

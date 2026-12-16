@@ -54,6 +54,14 @@
    [
     "Auemnto para descuentos",
     5000
+   ],
+   [
+    "Precio Parqueo nuevo (disponibles a dic 2026)",
+    20000
+   ],
+   [
+    "Precio Parqueo extra nuevo (sobre el mínimo)",
+    25000
    ]
   ],
   "P": {
@@ -106,7 +114,9 @@
     "precioParqueo": 20000,
     "precioParqueoExtra": 25000
    },
-   "engancheMinimo": 0.15
+   "engancheMinimo": 0.15,
+   "precioParqueoNuevo": 20000,
+   "precioParqueoExtra": 25000
   },
   "COLS": {
    "nivel": "B",
@@ -187,6 +197,14 @@
    [
     "Aumento para descuento",
     3000
+   ],
+   [
+    "Precio Parqueo nuevo (disponibles a dic 2026)",
+    20000
+   ],
+   [
+    "Precio Parqueo extra nuevo (sobre el mínimo)",
+    25000
    ]
   ],
   "P": {
@@ -256,7 +274,9 @@
     "precioParqueo": 20000,
     "precioParqueoExtra": 25000
    },
-   "engancheMinimo": 0.15
+   "engancheMinimo": 0.15,
+   "precioParqueoNuevo": 20000,
+   "precioParqueoExtra": 25000
   },
   "ESPECIALES": [
    {
@@ -442,6 +462,14 @@
    [
     "Aumento para Descuento",
     5000
+   ],
+   [
+    "Precio Parqueo nuevo (disponibles a dic 2026)",
+    20000
+   ],
+   [
+    "Precio Parqueo extra nuevo (sobre el mínimo)",
+    25000
    ]
   ],
   "P": {
@@ -500,7 +528,9 @@
     "precioParqueo": 20000,
     "precioParqueoExtra": 25000
    },
-   "engancheMinimo": 0.15
+   "engancheMinimo": 0.15,
+   "precioParqueoNuevo": 20000,
+   "precioParqueoExtra": 25000
   },
   "COLS": {
    "nivel": "B",
