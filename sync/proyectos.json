@@ -62,6 +62,10 @@
    [
     "Precio Parqueo extra nuevo (sobre el mínimo)",
     25000
+   ],
+   [
+    "% Incremento precio base Noviembre 2026 (solo DISPONIBLE)",
+    0.1
    ]
   ],
   "P": {
@@ -112,7 +116,8 @@
     "bod": 1,
     "bodA": 4,
     "precioParqueo": 20000,
-    "precioParqueoExtra": 25000
+    "precioParqueoExtra": 25000,
+    "incrementoM2": 0.1
    },
    "engancheMinimo": 0.15,
    "precioParqueoNuevo": 20000,
