@@ -1,14 +1,15 @@
 {
  "mangla": {
-  "actualizado": "2026-12-17T19:41:12Z"
+  "actualizado": "2026-12-17T19:59:20Z"
  },
  "valena": {
   "actualizado": "2026-12-17T19:41:14Z"
  },
  "vadara": {
-  "actualizado": "2026-12-17T19:41:15Z"
+  "actualizado": "2026-12-17T19:59:28Z"
  },
  "reporte": {
-  "actualizado": "2026-12-17T19:41:15Z"
+  "actualizado": "2026-12-17T19:41:15Z",
+  "error": "Fallo: Valena no se sincronizó"
  }
 }
